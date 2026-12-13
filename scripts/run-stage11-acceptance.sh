@@ -20,7 +20,7 @@ step "self-check"
 bash scripts/check-release-gate.sh || die "release-gate self-check"
 
 step "toolchain"
-python3 -m specatom_hs.toolchain check || die "pinned toolchain unavailable (see the toolchain line above)"
+python3 -m specatom_hs.toolchain check || die "pinned toolchain unavailable (see 'toolchain: FAILED' above)"
 
 # The kernel package takes mathlib and its dependency packages from the pinned,
 # pre-built checkout, so a clean clone only builds its own two modules.

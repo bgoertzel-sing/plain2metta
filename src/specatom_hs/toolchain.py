@@ -234,7 +234,7 @@ def check(stream=sys.stdout) -> list[dict[str, str]]:
         if pins[name].get(field) != value:
             raise ToolchainError(f"tool {name}: manifest pins {field} {pins[name].get(field)!r} but the code pins {value!r}")
     hashes = _code_hashes()
-    print(f"toolchain: manifest {manifest_path()} host {host_name()}", file=stream)
+    print(f"toolchain: manifest {manifest_path()} host {host_name()}", file=stream, flush=True)
     records = []
     for name in TOOLS:
         path = tool(name)
@@ -245,7 +245,7 @@ def check(stream=sys.stdout) -> list[dict[str, str]]:
         observed = _observe(name, path, pins[name])
         pin = pins[name].get("version") or pins[name].get("revision")
         records.append({"tool": name, "pin": pin, "observed": observed, "path": str(path)})
-        print(f"toolchain: {name} {pin} ok ({observed}) at {path}", file=stream)
+        print(f"toolchain: {name} {pin} ok ({observed}) at {path}", file=stream, flush=True)
     return records
 
 
