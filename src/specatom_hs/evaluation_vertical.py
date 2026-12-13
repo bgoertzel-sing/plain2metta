@@ -14,14 +14,11 @@ from .semantic_artifacts import build_semantic_artifact
 from .smt_backend import SMTCoordinator, Z3_VERSION, run_smt_request
 from .tlc_backend import TLC_VERSION, TLCCoordinator, run_tlc_request
 from .validation_plan import PlanReview, RESPONSE_SCHEMA, ValidationPlanCoordinator, build_validation_plan_request, submit_plan_review, validation_plan_request_hash
+from . import toolchain
 from .verdict_composition import compose_validation_verdict
 from .vertical_acceptance import release_metadata
 
 _STAMP = "2026-08-17T18:00:00Z"
-_HYPOTHESIS_PYTHON = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/python"
-_TLC_TOOLS = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools"
-_Z3 = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/z3"
-_LEAN_TOOLS = _TLC_TOOLS + "/lean-4.33.0-linux/bin"
 _LEAN_PACKAGE = Path(__file__).resolve().parents[2] / "lean" / "Plain2MeTTaSemanticKernel"
 
 
@@ -118,7 +115,7 @@ def build_stage_1_through_8(source: str) -> dict:
     project = submit_plan_review(project, PlanReview(plan.ref, ApprovalDecision.APPROVED,
         "independent-plan-reviewer", "Exact bounded plan accepted", _STAMP))
     review = project.current(ArtifactKind.VALIDATION_PLAN_REVIEW)
-    project = HypothesisCoordinator(lambda request: execute_hypothesis_request(request, _HYPOTHESIS_PYTHON)).run(project, 417)
+    project = HypothesisCoordinator(lambda request: execute_hypothesis_request(request, str(toolchain.tool("hypothesis_python")))).run(project, 417)
     evidence = project.current(ArtifactKind.RUNTIME_EVIDENCE)
     evidence_payload = json.loads(evidence.content)["payload"]
     tlc_applicable, tlc_justification = _backend_applicability(plan_payload, "tla-tlc")
@@ -126,14 +123,15 @@ def build_stage_1_through_8(source: str) -> dict:
     tlc_payload = None
     if tlc_applicable:
         project = TLCCoordinator(lambda request: run_tlc_request(
-            request, _TLC_TOOLS + "/jdk-21.0.12+8-jre/bin/java", _TLC_TOOLS + "/tla2tools.jar")).run(project)
+            request, *toolchain.tlc_binaries())).run(project)
         tlc_evidence = project.current(ArtifactKind.RUNTIME_EVIDENCE)
         tlc_payload = json.loads(tlc_evidence.content)["payload"]
-    project = SMTCoordinator(lambda request: run_smt_request(request, _Z3)).run(project)
+    project = SMTCoordinator(lambda request: run_smt_request(request, str(toolchain.tool("z3")))).run(project)
     smt_evidence = project.current(ArtifactKind.RUNTIME_EVIDENCE)
     smt_payload = json.loads(smt_evidence.content)["payload"]
+    toolchain.prepare_lean_package(_LEAN_PACKAGE)
     project = LeanCoordinator(lambda request: run_lean_request(
-        request, _LEAN_PACKAGE, _LEAN_TOOLS + "/lean", _LEAN_TOOLS + "/lake"),
+        request, _LEAN_PACKAGE, *toolchain.lean_binaries()),
         _LEAN_PACKAGE).run(project)
     lean_evidence = project.current(ArtifactKind.RUNTIME_EVIDENCE)
     lean_payload = json.loads(lean_evidence.content)["payload"]

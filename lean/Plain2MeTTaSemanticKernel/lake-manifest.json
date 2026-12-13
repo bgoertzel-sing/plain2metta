@@ -1,13 +1,12 @@
 {"version": "1.2.0",
- "packagesDir": ".lake/packages",
+ "packagesDir": "toolchain/mathlib4/.lake/packages",
  "packages":
  [{"type": "path",
    "scope": "",
    "name": "mathlib",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir":
-   "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools/mathlib4",
+   "dir": "toolchain/mathlib4",
    "configFile": "lakefile.lean"},
   {"url": "https://github.com/leanprover-community/plausible",
    "type": "git",
