@@ -1,0 +1,78 @@
+{
+ "policy_id": "policy-4d6de196786f5f60af9d4662",
+ "question_budget": 5,
+ "review": {
+  "approved_at": "pending",
+  "approved_by": "pending-human-review",
+  "procedure": "docs/design/h1/h1-2-policy.md s4: a change bumps version, recomputes policy_id, and needs human approval of the diff before use"
+ },
+ "rows": {
+  "hole_declaration": {
+   "auto_commit": false,
+   "min_families": 1,
+   "min_skeptic_budget": 0,
+   "risk": "none",
+   "sinks": [
+    "hole"
+   ]
+  },
+  "policy_default": {
+   "auto_commit": false,
+   "min_families": 1,
+   "min_skeptic_budget": 0,
+   "risk": "high",
+   "sinks": [
+    "human_answer",
+    "hole"
+   ]
+  },
+  "scope_resolution": {
+   "auto_commit": true,
+   "min_families": 2,
+   "min_skeptic_budget": 1,
+   "risk": "medium",
+   "sinks": [
+    "source_evidence",
+    "consensus",
+    "human_answer",
+    "hole"
+   ]
+  },
+  "temporal_reading": {
+   "auto_commit": true,
+   "min_families": 2,
+   "min_skeptic_budget": 1,
+   "risk": "medium",
+   "sinks": [
+    "source_evidence",
+    "consensus",
+    "human_answer",
+    "hole"
+   ]
+  },
+  "term_grounding": {
+   "auto_commit": true,
+   "min_families": 2,
+   "min_skeptic_budget": 1,
+   "risk": "low",
+   "sinks": [
+    "source_evidence",
+    "consensus",
+    "human_answer",
+    "hole"
+   ]
+  },
+  "world_assumption": {
+   "auto_commit": false,
+   "min_families": 1,
+   "min_skeptic_budget": 0,
+   "risk": "high",
+   "sinks": [
+    "human_answer",
+    "hole"
+   ]
+  }
+ },
+ "schema": "plain2metta-policy-table/v1",
+ "version": 1
+}
