@@ -1,0 +1,31 @@
+{
+ "document": {
+  "groundings": [
+   {
+    "family": "legacy-curated-profile",
+    "grounding": ":Task: is a named unit of work owned by a :User:.",
+    "source_span": {
+     "end": 69,
+     "start": 18
+    },
+    "term": "Task"
+   },
+   {
+    "family": "legacy-curated-profile",
+    "grounding": ":Task: is a named unit of work owned by a :User:.",
+    "source_span": {
+     "end": 69,
+     "start": 18
+    },
+    "term": "Task"
+   }
+  ],
+  "ledger_id": "ledger-637f115ea80b7ed990b7645e",
+  "schema": "plain2metta-grounding-ledger/v1",
+  "version": 1
+ },
+ "expect": "duplicate_term",
+ "kind": "ledger",
+ "ledger": null,
+ "source": null
+}

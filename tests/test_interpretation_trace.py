@@ -77,7 +77,7 @@ class AdversarialTests(unittest.TestCase):
         self.assertCode("malformed", lambda: it.validate_trace(doc, source_bytes=SRC, ledger=_ledger()))
 
     def test_malformed_float(self):
-        doc = _trace(); doc["moves"][0]["reading"]["weight"] = 0.5; self._resign(doc)
+        doc = _trace(); doc["moves"][0]["reading"]["weight"] = 0.5  # id not recomputable: floats rejected first
         self.assertCode("malformed", lambda: it.validate_trace(doc, source_bytes=SRC, ledger=_ledger()))
 
     def test_duplicate_move_id(self):

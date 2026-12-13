@@ -1,0 +1,22 @@
+{
+ "document": {
+  "groundings": [
+   {
+    "family": "legacy-curated-profile",
+    "grounding": ":Task: is a named unit of work owned by a :User:.",
+    "source_span": {
+     "end": 69,
+     "start": 18
+    },
+    "term": "Task"
+   }
+  ],
+  "ledger_id": "ledger-421eecd63f9362afa303c186",
+  "schema": "plain2metta-grounding-ledger/v1",
+  "version": 9
+ },
+ "expect": "hash_mismatch",
+ "kind": "ledger",
+ "ledger": null,
+ "source": null
+}
