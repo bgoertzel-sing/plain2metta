@@ -30,7 +30,7 @@
       "note": "Hyperon MeTTa CLI"
     }
   },
-  "lean_warmup_timeout_seconds": 900,
+  "lean_warmup_timeout_seconds": 180,
   "hosts": {
     "pop-os": {
       "lean": "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools/lean-4.33.0-linux/bin",

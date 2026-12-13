@@ -136,7 +136,14 @@ def compose_validation_verdict(
     if dual:
         left, right = normalized["hyperon-metta"], normalized["python-reference"]
         grades["G2"] = all(by_runtime[name]["exit_status"] == 0 for name in runtime_names)
-        if left != right:
+        failed_runs = [f'{name} exit {by_runtime[name]["exit_status"]}' for name in sorted(runtime_names)
+                       if by_runtime[name]["exit_status"] != 0]
+        if failed_runs:
+            # A runtime that did not run to completion gives no observations to
+            # compare: that is missing evidence (unknown), not a divergence.
+            if status in {"pass", "unknown"}:
+                status, reasons = "unknown", ["dual-runtime execution failed: " + ", ".join(failed_runs)]
+        elif left != right:
             status, reasons = "fail", ["cross-runtime divergence"]
         elif any(not item["matched"] for item in left):
             status, reasons = "fail", ["wrong output against independent oracle"]

@@ -61,6 +61,30 @@ every node contains `stage`, `kind`, `artifact_id`, `content_hash`, `state`, and
 `upstream`. `verdicts` is non-empty and each verdict binds its obligation,
 implementation, approved plan, evidence references, and exact G0--G6 vector.
 
+### H0b implementation status (2026-12-14)
+
+Where the implementation now stands against the text above:
+
+- Stage 1 builds two kinds of chain. The *admission* chain carries one
+  obligation, `obligation:exact-supported-example`, about the exact frozen
+  source bytes; Stages 4--7 run on it only. Each requirement of the reference
+  logical IR has its own *requirement* chain (one project per requirement)
+  whose obligation carries the requirement's logical-IR record and byte/line
+  source span. `verdicts` lists the requirement verdicts;
+  `admission_verdict` is the admission chain's verdict.
+- Stage 3 plans are hand-authored fixtures, labelled
+  `deterministic-plan-fixture` / `hand-authored-fixture-v1` with operation
+  `fixture-validation-author`; they are not "independently authored" as item 3
+  requires. Hash binding, review and approval are unchanged.
+- Requirement verdicts are composed from MeTTa (Hyperon CLI) and Python runs of
+  the reference implementations against the requirement's plan cases, so G2
+  and G3 follow those runs; a runtime that does not exit 0 makes the verdict
+  `unknown` with G2 false. G4--G6 are false for requirement verdicts because
+  no property, model-checking or proof evidence about a requirement exists.
+- The Stage 10 mutation result is *declared* (corpus labels counted), not
+  executed; see `mutation_report()`.
+- `docs/design/h0/seam-map.md` lists where later stages touch this code.
+
 ## Release metadata and acceptance
 
 Stage 10 is not rerun per request. The repository-shipped

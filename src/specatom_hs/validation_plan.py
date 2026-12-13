@@ -147,8 +147,13 @@ def validation_plan_response_from_dict(value: object) -> ValidationPlanResponse:
 class ValidationPlanCoordinator:
     """Makes exactly one provider-independent call and atomically admits it."""
 
-    def __init__(self, adapter: Callable[[Mapping[str, Any]], object]):
+    def __init__(self, adapter: Callable[[Mapping[str, Any]], object], *,
+                 operation: str = "independent-validation-author"):
+        # A hand-authored plan fixture must not be labelled as independently authored.
+        if operation not in {"independent-validation-author", "fixture-validation-author"}:
+            raise ValueError("unknown validation-plan authoring operation")
         self._adapter = adapter
+        self._operation = operation
 
     def synthesize(self, project: Project) -> Project:
         request = build_validation_plan_request(project)
@@ -164,7 +169,7 @@ class ValidationPlanCoordinator:
         provenance = {
             "producer": f"{response.provenance.backend}:{response.provenance.model}",
             "version": "1",
-            "operation": "independent-validation-author",
+            "operation": self._operation,
             "timestamp": response.provenance.timestamp,
             "input_hashes": [source.content_hash, *[ref.content_hash for ref in inputs]],
         }

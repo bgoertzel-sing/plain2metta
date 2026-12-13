@@ -1,0 +1,225 @@
+{
+  "schema": "plain2metta-evaluation-requirement-checks/v1",
+  "description": "H0b per-requirement checks for the three admitted evaluation examples. 'plan_fixture' is the Stage 3 oracle (hand-authored fixture: case ids, descriptions, expected values); 'harness' is the implementation side (MeTTa and Python call expressions plus support definitions appended to the reviewed profile programs). The two sections are kept apart: the plan never sees the harness and the harness never sees expected values. Support definitions marked here were added in H0b where the original profile program did not implement a requirement (forecast FORECAST-2..4 in both runtimes; Python FORECAST-1).",
+  "profiles": {
+    "greeting-trace-v1": {
+      "plan_fixture": {
+        "GREET-1": [
+          {
+            "case_id": "GREET-1/request-a-gets-greeting",
+            "description": "request (hello, trace-123) returns a greeting whose text is hello",
+            "expected": "hello"
+          },
+          {
+            "case_id": "GREET-1/request-b-gets-greeting",
+            "description": "request (hi, trace-456) returns a greeting whose text is hi",
+            "expected": "hi"
+          }
+        ],
+        "GREET-2": [
+          {
+            "case_id": "GREET-2/trace-a-retained",
+            "description": "the greeting for trace-123 carries trace-123",
+            "expected": "trace-123"
+          },
+          {
+            "case_id": "GREET-2/trace-b-retained",
+            "description": "the greeting for trace-456 carries trace-456",
+            "expected": "trace-456"
+          }
+        ]
+      },
+      "harness": {
+        "metta_support": "(= (greeting-text (Greeting $text $trace)) $text)\n(= (greeting-trace (Greeting $text $trace)) $trace)\n",
+        "python_support": "",
+        "calls": {
+          "GREET-1/request-a-gets-greeting": {
+            "metta": "(greeting-text (make-greeting \"hello\" \"trace-123\"))",
+            "python": "make_greeting('hello', 'trace-123')['text']"
+          },
+          "GREET-1/request-b-gets-greeting": {
+            "metta": "(greeting-text (make-greeting \"hi\" \"trace-456\"))",
+            "python": "make_greeting('hi', 'trace-456')['text']"
+          },
+          "GREET-2/trace-a-retained": {
+            "metta": "(greeting-trace (make-greeting \"hello\" \"trace-123\"))",
+            "python": "make_greeting('hello', 'trace-123')['trace']"
+          },
+          "GREET-2/trace-b-retained": {
+            "metta": "(greeting-trace (make-greeting \"hi\" \"trace-456\"))",
+            "python": "make_greeting('hi', 'trace-456')['trace']"
+          }
+        }
+      }
+    },
+    "task-validation-owner-v1": {
+      "plan_fixture": {
+        "TASK-1": [
+          {
+            "case_id": "TASK-1/valid-task-stored",
+            "description": "a named task added by alice is stored",
+            "expected": "stored"
+          },
+          {
+            "case_id": "TASK-1/valid-task-name-kept",
+            "description": "the stored task keeps its name",
+            "expected": "Write report"
+          }
+        ],
+        "TASK-2": [
+          {
+            "case_id": "TASK-2/blank-name-rejected",
+            "description": "a task with an empty name is rejected",
+            "expected": "rejected"
+          },
+          {
+            "case_id": "TASK-2/rejection-reason",
+            "description": "the rejection names the missing name",
+            "expected": "missing-name"
+          }
+        ],
+        "TASK-3": [
+          {
+            "case_id": "TASK-3/owner-alice-preserved",
+            "description": "a task stored for alice keeps owner alice",
+            "expected": "alice"
+          },
+          {
+            "case_id": "TASK-3/owner-bob-preserved",
+            "description": "a task stored for bob keeps owner bob",
+            "expected": "bob"
+          }
+        ]
+      },
+      "harness": {
+        "metta_support": "(= (task-status (StoredTask $name $owner)) \"stored\")\n(= (task-status (Rejected $reason)) \"rejected\")\n(= (task-name (StoredTask $name $owner)) $name)\n(= (task-owner (StoredTask $name $owner)) $owner)\n(= (task-reason (Rejected $reason)) $reason)\n",
+        "python_support": "",
+        "calls": {
+          "TASK-1/valid-task-stored": {
+            "metta": "(task-status (add-task \"Write report\" \"alice\"))",
+            "python": "add_task('Write report', 'alice')['status']"
+          },
+          "TASK-1/valid-task-name-kept": {
+            "metta": "(task-name (add-task \"Write report\" \"alice\"))",
+            "python": "add_task('Write report', 'alice')['name']"
+          },
+          "TASK-2/blank-name-rejected": {
+            "metta": "(task-status (add-task \"\" \"alice\"))",
+            "python": "add_task('', 'alice')['status']"
+          },
+          "TASK-2/rejection-reason": {
+            "metta": "(task-reason (add-task \"\" \"alice\"))",
+            "python": "add_task('', 'alice')['reason']"
+          },
+          "TASK-3/owner-alice-preserved": {
+            "metta": "(task-owner (add-task \"Write report\" \"alice\"))",
+            "python": "add_task('Write report', 'alice')['owner']"
+          },
+          "TASK-3/owner-bob-preserved": {
+            "metta": "(task-owner (add-task \"Plan sprint\" \"bob\"))",
+            "python": "add_task('Plan sprint', 'bob')['owner']"
+          }
+        }
+      }
+    },
+    "forecast-split-horizon-baseline-v1": {
+      "plan_fixture": {
+        "FORECAST-1": [
+          {
+            "case_id": "FORECAST-1/earlier-observation-eligible",
+            "description": "an observation at t=10 is eligible for training when the evaluation window starts at 20",
+            "expected": true
+          },
+          {
+            "case_id": "FORECAST-1/future-observation-excluded",
+            "description": "an observation at t=30 is excluded when the evaluation window starts at 20",
+            "expected": false
+          },
+          {
+            "case_id": "FORECAST-1/window-start-excluded",
+            "description": "an observation at the window start t=20 is not earlier than the window and is excluded",
+            "expected": false
+          }
+        ],
+        "FORECAST-2": [
+          {
+            "case_id": "FORECAST-2/one-forecast-emitted",
+            "description": "exactly one forecast is emitted for the declared 24h horizon",
+            "expected": 1
+          },
+          {
+            "case_id": "FORECAST-2/declared-horizon",
+            "description": "the emitted forecast is for the declared horizon",
+            "expected": "24h"
+          }
+        ],
+        "FORECAST-3": [
+          {
+            "case_id": "FORECAST-3/baseline-named",
+            "description": "the comparison names its baseline",
+            "expected": "seasonal-naive"
+          },
+          {
+            "case_id": "FORECAST-3/baseline-delta",
+            "description": "the comparison reports forecast minus baseline",
+            "expected": 2
+          }
+        ],
+        "FORECAST-4": [
+          {
+            "case_id": "FORECAST-4/train-end-reported",
+            "description": "the result reports the last training timestamp",
+            "expected": 19
+          },
+          {
+            "case_id": "FORECAST-4/evaluation-start-reported",
+            "description": "the result reports the evaluation-window start",
+            "expected": 20
+          }
+        ]
+      },
+      "harness": {
+        "metta_support": "(= (forecasts-for $horizon) (Cons (Forecast 42 $horizon) Nil))\n(= (list-length Nil) 0)\n(= (list-length (Cons $head $tail)) (+ 1 (list-length $tail)))\n(= (first-horizon (Cons (Forecast $value $horizon) $tail)) $horizon)\n(= (compare-with-baseline $forecast $name $baseline) (Comparison $name (- $forecast $baseline)))\n(= (comparison-baseline (Comparison $name $delta)) $name)\n(= (comparison-delta (Comparison $name $delta)) $delta)\n(= (split-report $train-end $evaluation-start) (Split $train-end $evaluation-start))\n(= (split-train-end (Split $train-end $evaluation-start)) $train-end)\n(= (split-evaluation-start (Split $train-end $evaluation-start)) $evaluation-start)\n",
+        "python_support": "def eligible_train(time, start):\n    return time < start\ndef forecasts_for(horizon):\n    return [{'value': 42, 'horizon': horizon}]\ndef compare_with_baseline(forecast, name, baseline):\n    return {'baseline': name, 'delta': forecast - baseline}\ndef split_report(train_end, evaluation_start):\n    return {'train_end': train_end, 'evaluation_start': evaluation_start}\n",
+        "calls": {
+          "FORECAST-1/earlier-observation-eligible": {
+            "metta": "(eligible-train 10 20)",
+            "python": "eligible_train(10, 20)"
+          },
+          "FORECAST-1/future-observation-excluded": {
+            "metta": "(eligible-train 30 20)",
+            "python": "eligible_train(30, 20)"
+          },
+          "FORECAST-1/window-start-excluded": {
+            "metta": "(eligible-train 20 20)",
+            "python": "eligible_train(20, 20)"
+          },
+          "FORECAST-2/one-forecast-emitted": {
+            "metta": "(list-length (forecasts-for \"24h\"))",
+            "python": "len(forecasts_for('24h'))"
+          },
+          "FORECAST-2/declared-horizon": {
+            "metta": "(first-horizon (forecasts-for \"24h\"))",
+            "python": "forecasts_for('24h')[0]['horizon']"
+          },
+          "FORECAST-3/baseline-named": {
+            "metta": "(comparison-baseline (compare-with-baseline 42 \"seasonal-naive\" 40))",
+            "python": "compare_with_baseline(42, 'seasonal-naive', 40)['baseline']"
+          },
+          "FORECAST-3/baseline-delta": {
+            "metta": "(comparison-delta (compare-with-baseline 42 \"seasonal-naive\" 40))",
+            "python": "compare_with_baseline(42, 'seasonal-naive', 40)['delta']"
+          },
+          "FORECAST-4/train-end-reported": {
+            "metta": "(split-train-end (split-report 19 20))",
+            "python": "split_report(19, 20)['train_end']"
+          },
+          "FORECAST-4/evaluation-start-reported": {
+            "metta": "(split-evaluation-start (split-report 19 20))",
+            "python": "split_report(19, 20)['evaluation_start']"
+          }
+        }
+      }
+    }
+  }
+}

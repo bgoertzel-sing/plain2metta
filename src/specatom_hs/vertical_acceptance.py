@@ -59,13 +59,24 @@ def load_vertical_acceptance() -> dict[str, Any]:
         raise ValueError("relevant mutation survived without review")
     return raw
 
+MUTATION_NOTE = (
+    "Declared outcomes only: each mutant's 'expected' label in vertical_acceptance.json is counted; "
+    "the mutants are not executed by this report. The corpus belongs to the Section 9 examples A-E, "
+    "which have no executable implementation in this repository. Executed TLC mutant checks "
+    "(ordering, duplicate-debit, recovery) live in tests/test_tlc_backend.py."
+)
+
+
 def mutation_report() -> dict[str, Any]:
+    """Count the corpus's declared mutant outcomes; nothing is executed here."""
     corpus = load_vertical_acceptance()
     relevant = [x for x in corpus["mutants"] if x["category"] != "cosmetic"]
-    killed = [x for x in relevant if x["expected"] == "killed"]
+    declared_killed = [x for x in relevant if x["expected"] == "killed"]
     survivors = [x for x in corpus["mutants"] if x["expected"] == "survived-reviewed"]
-    return {"schema":SCHEMA,"relevant":len(relevant),"killed":len(killed),
-            "kill_ratio":f"{len(killed)}/{len(relevant)}","survivors":survivors}
+    return {"schema":SCHEMA,"basis":"declared","executed":False,"relevant":len(relevant),
+            "declared_killed":len(declared_killed),
+            "declared_kill_ratio":f"{len(declared_killed)}/{len(relevant)}",
+            "declared_survivors":survivors,"note":MUTATION_NOTE}
 
 def release_metadata() -> dict[str, Any]:
     corpus = load_vertical_acceptance()

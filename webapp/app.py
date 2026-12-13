@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from flask import Flask, Response, jsonify, render_template, request
 from specatom_hs.evaluation import evaluate_plain
 from specatom_hs.evaluation_vertical import build_stage_1_through_8
+from specatom_hs.toolchain import ToolchainError
 
 app = Flask(__name__)
 MAX_SPEC_BYTES = 128_000
@@ -72,6 +73,9 @@ def evaluate():
         return jsonify(payload)
     except subprocess.TimeoutExpired:
         return jsonify(error="evaluation backend timed out"), 422
+    except ToolchainError as error:
+        # A missing or mismatched pinned tool is reported, not a server crash.
+        return jsonify(error=str(error), error_kind="toolchain", tool=error.tool), 422
     except (TypeError, ValueError) as error:
         return jsonify(error=str(error)), 422
 
