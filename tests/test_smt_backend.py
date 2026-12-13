@@ -2,12 +2,13 @@ import copy
 import os
 import unittest
 
+from specatom_hs.toolchain import optional_tool
 from specatom_hs.smt_backend import (
     BOUNDS, LOGIC, OPTIONS, RESULT_SCHEMA, SCHEMA, SMTCoordinator, Z3_SHA256, Z3_VERSION,
     render_smt_bundle, request_hash, run_smt_request,
 )
 
-Z3 = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/z3"
+Z3 = optional_tool("z3")
 
 
 def task(task_id, problem, mutant="none", proof=False):

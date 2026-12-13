@@ -3,13 +3,14 @@ import json
 import os
 import unittest
 
+from specatom_hs.toolchain import optional_tool
 from specatom_hs.hypothesis_backend import (
     HYPOTHESIS_VERSION, PROFILE, SCHEMA, render_hypothesis_module,
     execute_hypothesis_request, request_hash, run_hypothesis_module,
 )
 
 
-PYTHON = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/python"
+PYTHON = optional_tool("hypothesis_python")
 
 
 def request(cases, seed=417):

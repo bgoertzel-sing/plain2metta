@@ -2,14 +2,14 @@ import copy
 import os
 import unittest
 
+from specatom_hs.toolchain import optional_tool
 from specatom_hs.tlc_backend import (
     JAVA_SHA256, PROFILE, SCHEMA, TLC_ENGINE_VERSION, TLC_JAR_SHA256, TLC_VERSION, render_tlc_bundle,
     request_hash, run_tlc_request,
 )
 
-ROOT = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools"
-JAVA = ROOT + "/jdk-21.0.12+8-jre/bin/java"
-JAR = ROOT + "/tla2tools.jar"
+JAVA = optional_tool("java")
+JAR = optional_tool("tla2tools")
 
 
 def request(models):

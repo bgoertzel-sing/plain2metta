@@ -9,6 +9,7 @@ from specatom_hs.projects import (
     submit_phase3_review,
 )
 from specatom_hs.semantic_artifacts import build_semantic_artifact
+from specatom_hs.toolchain import tlc_binaries
 from specatom_hs.validation_plan import (
     RESPONSE_SCHEMA, PlanReview, ValidationPlanCoordinator,
     build_validation_plan_request, submit_plan_review,
@@ -210,7 +211,7 @@ class ValidationPlanTests(unittest.TestCase):
 
     def test_tlc_lowering_requires_exact_approval_and_evidence_invalidates_transitively(self):
         from specatom_hs.tlc_backend import TLCCoordinator, lower_tlc_request, run_tlc_request
-        tools = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools"
+        java, jar = tlc_binaries()
         def with_model(response):
             response["plan_payload"]["state_models"] = [{"model_id":"auth-order", "source_clause_refs":["R-1"], "protocol":"authentication-ordering", "scope":{"max_steps":12,"actors":2}, "mutant":"ordering"}]
             return response
@@ -219,7 +220,7 @@ class ValidationPlanTests(unittest.TestCase):
             lower_tlc_request(project)
         plan = project.current(ArtifactKind.VALIDATION_PLAN)
         project = submit_plan_review(project, PlanReview(plan.ref, ApprovalDecision.APPROVED, "reviewer", "approve finite model", "2026-08-17T08:46:00Z"))
-        result = TLCCoordinator(lambda request: run_tlc_request(request, tools + "/jdk-21.0.12+8-jre/bin/java", tools + "/tla2tools.jar")).run(project)
+        result = TLCCoordinator(lambda request: run_tlc_request(request, java, jar)).run(project)
         self.assertIsNotNone(result.current(ArtifactKind.RUNTIME_EVIDENCE))
         self.assertIsNotNone(result.current(ArtifactKind.COUNTEREXAMPLE))
         self.assertEqual(result, project_from_dict(project_to_dict(result)))
@@ -229,7 +230,7 @@ class ValidationPlanTests(unittest.TestCase):
 
     def test_tlc_misattributed_duplicate_and_hash_confused_results_fail_without_write(self):
         from specatom_hs.tlc_backend import TLCCoordinator, run_tlc_request
-        tools = "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools"
+        java, jar = tlc_binaries()
         def with_models(response):
             response["plan_payload"]["state_models"] = [
                 {"model_id":"auth", "source_clause_refs":["R-1"], "protocol":"authentication-ordering", "scope":{"max_steps":12,"actors":2}, "mutant":"none"},
@@ -240,7 +241,7 @@ class ValidationPlanTests(unittest.TestCase):
         plan = project.current(ArtifactKind.VALIDATION_PLAN)
         project = submit_plan_review(project, PlanReview(plan.ref, ApprovalDecision.APPROVED, "reviewer", "approve finite models", "2026-08-17T08:46:00Z"))
         def execute(request):
-            return run_tlc_request(request, tools + "/jdk-21.0.12+8-jre/bin/java", tools + "/tla2tools.jar")
+            return run_tlc_request(request, java, jar)
         valid = execute(__import__("specatom_hs.tlc_backend", fromlist=["lower_tlc_request"]).lower_tlc_request(project))
         variants = []
         item=copy.deepcopy(valid); item["request_hash"]="sha256:"+"0"*64; variants.append(item)

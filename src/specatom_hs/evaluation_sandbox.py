@@ -11,7 +11,16 @@ import tempfile
 import time
 from pathlib import Path
 
-METTA_RUNTIME = os.environ.get("PLAIN2METTA_METTA_BIN", "metta")
+def _pinned_metta() -> str:
+    """The Hyperon CLI named by the toolchain manifest (default: "metta" on PATH)."""
+    from .toolchain import ToolchainError, raw_value
+    try:
+        return raw_value("metta") or "metta"
+    except ToolchainError:
+        return "metta"
+
+
+METTA_RUNTIME = os.environ.get("PLAIN2METTA_METTA_BIN") or _pinned_metta()
 METTA_RUNTIME_VERSION = "0.2.10"
 
 

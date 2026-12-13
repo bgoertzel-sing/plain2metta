@@ -5,11 +5,13 @@ import unittest
 from pathlib import Path
 
 from specatom_hs.lean_backend import *
+from specatom_hs.toolchain import optional_tool, prepare_lean_package
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE=ROOT/"lean/Plain2MeTTaSemanticKernel"
-TOOLS=Path("/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools/lean-4.33.0-linux/bin")
+TOOLS=Path(optional_tool("lean") or "/nonexistent-pinned-lean")
 LEAN=str(TOOLS/"lean"); LAKE=str(TOOLS/"lake")
+if optional_tool("mathlib"): prepare_lean_package(PACKAGE)
 
 class LeanBackendTests(unittest.TestCase):
     def approved_project(self):
