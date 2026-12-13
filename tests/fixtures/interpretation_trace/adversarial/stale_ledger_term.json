@@ -1,0 +1,148 @@
+{
+ "document": {
+  "ledger_ref": {
+   "content_hash": "sha256:4a49e9cd173b99fc21cd6424fb222b35ff797f29d5e25c1daa89836325911262",
+   "ledger_id": "ledger-421eecd63f9362afa303c186",
+   "version": 1
+  },
+  "moves": [
+   {
+    "clause_id": "DEF-Task",
+    "depends_on": [],
+    "families": [
+     "legacy-curated-profile"
+    ],
+    "move_class": "term_grounding",
+    "move_id": "G-Task",
+    "reading": {
+     "ledger_term": "User"
+    },
+    "settlement": {
+     "citation_span": {
+      "end": 69,
+      "start": 18
+     }
+    },
+    "sink": "source_evidence",
+    "span": {
+     "end": 69,
+     "start": 18
+    }
+   },
+   {
+    "clause_id": "TASK-1",
+    "depends_on": [
+     "G-Task"
+    ],
+    "families": [
+     "legacy-curated-profile"
+    ],
+    "move_class": "scope_resolution",
+    "move_id": "R-TASK-1",
+    "reading": {
+     "assertions": [
+      "valid named task is stored"
+     ],
+     "profile": "task-validation-owner-v1"
+    },
+    "settlement": {
+     "citation_span": {
+      "end": 155,
+      "start": 90
+     }
+    },
+    "sink": "source_evidence",
+    "span": {
+     "end": 155,
+     "start": 90
+    }
+   },
+   {
+    "clause_id": "TASK-2",
+    "depends_on": [
+     "G-Task"
+    ],
+    "families": [
+     "legacy-curated-profile"
+    ],
+    "move_class": "scope_resolution",
+    "move_id": "R-TASK-2",
+    "reading": {
+     "assertions": [
+      "blank task name is rejected"
+     ],
+     "profile": "task-validation-owner-v1"
+    },
+    "settlement": {
+     "answer": "blank task name is rejected",
+     "answered_at": "src/specatom_hs/evaluation_profiles.json@5ce102c",
+     "question": "A task arrives with a blank name: rejected or stored?"
+    },
+    "sink": "human_answer",
+    "span": {
+     "end": 219,
+     "start": 156
+    }
+   },
+   {
+    "clause_id": "TASK-3",
+    "depends_on": [
+     "G-Task"
+    ],
+    "families": [
+     "legacy-curated-profile"
+    ],
+    "move_class": "term_grounding",
+    "move_id": "R-TASK-3",
+    "reading": {
+     "assertions": [
+      "stored task owner equals alice"
+     ],
+     "ledger_term": "Task",
+     "profile": "task-validation-owner-v1"
+    },
+    "settlement": {
+     "citation_span": {
+      "end": 294,
+      "start": 220
+     }
+    },
+    "sink": "source_evidence",
+    "span": {
+     "end": 294,
+     "start": 220
+    }
+   }
+  ],
+  "producer": {
+   "role": "legacy-profile-reexpression",
+   "version": "h1.1"
+  },
+  "schema": "plain2metta-interpretation-trace/v1",
+  "source": {
+   "byte_length": 295,
+   "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+   "path": "examples/evaluation/02_task_list.plain"
+  },
+  "trace_id": "trace-d4f5d30ddc15ff2d31e9c960"
+ },
+ "expect": "stale_ref",
+ "kind": "trace",
+ "ledger": {
+  "groundings": [
+   {
+    "family": "legacy-curated-profile",
+    "grounding": ":Task: is a named unit of work owned by a :User:.",
+    "source_span": {
+     "end": 69,
+     "start": 18
+    },
+    "term": "Task"
+   }
+  ],
+  "ledger_id": "ledger-421eecd63f9362afa303c186",
+  "schema": "plain2metta-grounding-ledger/v1",
+  "version": 1
+ },
+ "source": "examples/evaluation/02_task_list.plain"
+}

@@ -1,0 +1,1 @@
+{"groundings":[{"family":"legacy-curated-profile","grounding":":Greeting: is a text response associated with a request trace.","source_span":{"end":82,"start":18},"term":"Greeting"}],"ledger_id":"ledger-6da3a9ce8104f1f13b071b6c","schema":"plain2metta-grounding-ledger/v1","version":1}
