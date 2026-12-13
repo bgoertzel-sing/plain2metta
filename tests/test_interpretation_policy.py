@@ -38,6 +38,8 @@ class PolicyTableTests(unittest.TestCase):
         base = ip.load_policy_file(ip.DEFAULT_POLICY_PATH)
         pol = copy.deepcopy(base); del pol["rows"]["temporal_reading"]; pol["policy_id"] = ip.policy_id(pol)
         _code(self, lambda: ip.validate_policy(pol), "missing_class")
+        pol = copy.deepcopy(base); pol["rows"]["world_assumption"]["risk"] = "low"; pol["policy_id"] = ip.policy_id(pol)
+        _code(self, lambda: ip.validate_policy(pol), "risk_mismatch")
         pol = copy.deepcopy(base); pol["version"] = 7
         _code(self, lambda: ip.validate_policy(pol), "hash_mismatch")
         pol = copy.deepcopy(base); pol["rows"]["hole_declaration"]["sinks"] = ["hole"] * 2; pol["policy_id"] = ip.policy_id(pol)
@@ -50,10 +52,12 @@ class PolicyTableTests(unittest.TestCase):
         for m in tr["moves"]:
             ip.gate_move(pol, m)
         m = copy.deepcopy(next(x for x in tr["moves"] if x["move_class"] == "scope_resolution"))
-        m["sink"] = "consensus"; m["families"] = ["fam-a"]; m["settlement"] = {"skeptic_budget": 2, "dissent": False}
+        m["sink"] = "consensus"; m["families"] = ["fam-a"]; m["settlement"] = {"skeptic_budget": 2}
         _code(self, lambda: ip.gate_move(pol, m), "insufficient_families")
-        m["families"] = ["fam-a", "fam-b"]; m["settlement"]["dissent"] = True
-        _code(self, lambda: ip.gate_move(pol, m), "dissent")
+        m["families"] = ["fam-a", "fam-b"]; m["settlement"]["skeptic_budget"] = 0
+        _code(self, lambda: ip.gate_move(pol, m), "skeptic_budget")
+        m["settlement"]["skeptic_budget"] = 2
+        ip.gate_move(pol, m)
 
 
 class ReceiptTests(unittest.TestCase):
