@@ -11,8 +11,13 @@
     "term": "Task"
    }
   ],
-  "ledger_id": "ledger-421eecd63f9362afa303c186",
-  "schema": "plain2metta-grounding-ledger/v1",
+  "ledger_id": "ledger-1f6872583a28fc6398708756",
+  "schema": "plain2metta-grounding-ledger/v2",
+  "source": {
+   "byte_length": 295,
+   "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+   "path": "examples/evaluation/02_task_list.plain"
+  },
   "version": 9
  },
  "expect": "hash_mismatch",

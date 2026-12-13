@@ -1,21 +1,25 @@
 {
  "document": {
   "ledger_ref": {
-   "content_hash": "sha256:4a49e9cd173b99fc21cd6424fb222b35ff797f29d5e25c1daa89836325911262",
-   "ledger_id": "ledger-421eecd63f9362afa303c186",
+   "content_hash": "sha256:6331710523f651062d3b689008049c558378dc3fe4b872deadab83c889734a17",
+   "ledger_id": "ledger-1f6872583a28fc6398708756",
    "version": 1
   },
   "moves": [
    {
-    "clause_id": "DEF-Task",
+    "clause_id": "TASK-1",
     "depends_on": [],
     "families": [
      "legacy-curated-profile"
     ],
     "move_class": "term_grounding",
-    "move_id": "G-Task",
+    "move_id": "R-TASK-1",
     "reading": {
-     "ledger_term": "Task"
+     "assertions": [
+      "valid named task is stored"
+     ],
+     "ledger_term": "Task",
+     "phrase": ":Task:"
     },
     "settlement": {
      "citation_span": {
@@ -25,30 +29,28 @@
     },
     "sink": "source_evidence",
     "span": {
-     "end": 69,
-     "start": 18
+     "end": 155,
+     "start": 90
     }
    },
    {
     "clause_id": "TASK-1",
     "depends_on": [
-     "G-Task"
+     "R-TASK-1"
     ],
-    "move_class": "scope_resolution",
-    "move_id": "R-TASK-1",
+    "move_class": "hole_declaration",
+    "move_id": "H-TASK-1",
     "reading": {
-     "assertions": [
-      "valid named task is stored"
+     "alternatives": [
+      "the owning User's own list",
+      "one shared list"
      ],
-     "profile": "task-validation-owner-v1"
+     "question": "Which task list: the owning User's own list or one shared list?"
     },
     "settlement": {
-     "citation_span": {
-      "end": 155,
-      "start": 90
-     }
+     "hole_kind": "underdetermined"
     },
-    "sink": "source_evidence",
+    "sink": "hole",
     "span": {
      "end": 155,
      "start": 90
@@ -56,19 +58,21 @@
    },
    {
     "clause_id": "TASK-2",
-    "depends_on": [
-     "G-Task"
-    ],
+    "depends_on": [],
     "families": [
      "legacy-curated-profile"
     ],
     "move_class": "scope_resolution",
     "move_id": "R-TASK-2",
     "reading": {
+     "alternatives": [
+      "only a Task whose name field is absent"
+     ],
      "assertions": [
       "blank task name is rejected"
      ],
-     "profile": "task-validation-owner-v1"
+     "phrase": "a :Task: without a name",
+     "scope": "any Task whose name is absent or blank"
     },
     "settlement": {
      "answer": "blank task name is rejected",
@@ -83,9 +87,7 @@
    },
    {
     "clause_id": "TASK-3",
-    "depends_on": [
-     "G-Task"
-    ],
+    "depends_on": [],
     "families": [
      "legacy-curated-profile"
     ],
@@ -96,12 +98,12 @@
       "stored task owner equals alice"
      ],
      "ledger_term": "Task",
-     "profile": "task-validation-owner-v1"
+     "phrase": ":Task:"
     },
     "settlement": {
      "citation_span": {
-      "end": 294,
-      "start": 220
+      "end": 69,
+      "start": 18
      }
     },
     "sink": "source_evidence",
@@ -113,15 +115,15 @@
   ],
   "producer": {
    "role": "legacy-profile-reexpression",
-   "version": "h1.1"
+   "version": "h1.2"
   },
-  "schema": "plain2metta-interpretation-trace/v1",
+  "schema": "plain2metta-interpretation-trace/v2",
   "source": {
    "byte_length": 295,
    "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
    "path": "examples/evaluation/02_task_list.plain"
   },
-  "trace_id": "trace-746123d21e42bfc4390ad0fd"
+  "trace_id": "trace-a533aa9313af64fb41770a72"
  },
  "expect": "malformed",
  "kind": "trace",
@@ -137,8 +139,13 @@
     "term": "Task"
    }
   ],
-  "ledger_id": "ledger-421eecd63f9362afa303c186",
-  "schema": "plain2metta-grounding-ledger/v1",
+  "ledger_id": "ledger-1f6872583a28fc6398708756",
+  "schema": "plain2metta-grounding-ledger/v2",
+  "source": {
+   "byte_length": 295,
+   "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+   "path": "examples/evaluation/02_task_list.plain"
+  },
   "version": 1
  },
  "source": "examples/evaluation/02_task_list.plain"

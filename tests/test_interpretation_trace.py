@@ -46,7 +46,8 @@ class TaxonomyTests(unittest.TestCase):
         self.assertFalse(it.MOVE_CLASSES["policy_default"]["auto_commit"])
         self.assertFalse(it.MOVE_CLASSES["world_assumption"]["auto_commit"])
         self.assertEqual(it.MOVE_CLASSES["hole_declaration"]["risk"], "none")
-        self.assertEqual(set(it.SINKS), {"source_evidence", "human_answer", "hole"})
+        # v2: "consensus" records a s6.3 auto-commit; it is not a fourth way to settle a divergence.
+        self.assertEqual(set(it.SINKS), {"source_evidence", "consensus", "human_answer", "hole"})
 
 
 class ValidTraceTests(unittest.TestCase):
