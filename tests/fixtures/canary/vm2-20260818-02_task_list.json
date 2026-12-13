@@ -1,0 +1,144 @@
+{
+ "_provenance": {
+  "source": "experiments/20260818T153337Z-plain2metta-pr3-merge-vm2-deployment/response-02_task_list.json (VM2 canary run r3, commit 5ce102c)",
+  "source_sha256": "dd148a661edd1a57455a07d9a7af4a144d1a207757851a72f18fe1faf293e391",
+  "trimmed": "only the fields the canary checks; MeTTa stderr cut to its first three lines"
+ },
+ "ancestry": {
+  "nodes": [
+   {
+    "kind": "semantic-contract",
+    "stage": 1
+   },
+   {
+    "kind": "validation-obligation",
+    "stage": 1
+   },
+   {
+    "kind": "contract-calculus-interpretation",
+    "stage": 2
+   },
+   {
+    "kind": "validation-plan",
+    "stage": 3
+   },
+   {
+    "kind": "validation-plan-review",
+    "stage": 3
+   },
+   {
+    "kind": "runtime-evidence",
+    "stage": 4
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 5
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 6
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 7
+   },
+   {
+    "kind": "validation-verdict",
+    "stage": 8
+   }
+  ],
+  "stages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "evidence_projection": {
+  "release_metadata": {
+   "stage10": {
+    "release_id": "plain2metta-r02-stage10-20260817"
+   }
+  },
+  "schema": "plain2metta-evaluation-evidence/v1",
+  "verdicts": [
+   {
+    "artifact_id": "artifact-c7461b708d7fd120",
+    "grade_achieved": {
+     "achieved": [
+      "G0",
+      "G1",
+      "G4"
+     ],
+     "required": "G3",
+     "vector": {
+      "G0": true,
+      "G1": true,
+      "G2": false,
+      "G3": false,
+      "G4": true,
+      "G5": false,
+      "G6": false
+     }
+    },
+    "obligation_ref": {
+     "artifact_id": "artifact-b627c44d5dc989a4",
+     "content_hash": "sha256:4621fb34747188fd853df91ad99e6c803c892b0d4a4a3f5fa0d2c13d8772298c"
+    },
+    "residual_risk": "missing dual-runtime evidence",
+    "runtime_evidence_refs": [
+     {
+      "artifact_id": "artifact-66b5b02bf60d6f86",
+      "content_hash": "sha256:ea33bfbef8fb4ae03d5ee4b671d09358631f850cbde117ab2c8111d52ee7ac19"
+     },
+     {
+      "artifact_id": "artifact-8d8d498ca0fbf146",
+      "content_hash": "sha256:2dfdf04db2c4948ad1c663904b3b07c2a23b42664114e8c741898440412729be"
+     },
+     {
+      "artifact_id": "artifact-386b6d0106207dfb",
+      "content_hash": "sha256:69fba5c1653082c00e5793cdd0fb838d6b1a3ff45a0aa111c849a17bfd61829f"
+     },
+     {
+      "artifact_id": "artifact-ab0eb95534eb80e8",
+      "content_hash": "sha256:a3d7da40ecdfce1ee132010bc5f63eebda516febe1ef3703e22f05c7a040e8bf"
+     }
+    ],
+    "status": "unknown"
+   }
+  ]
+ },
+ "sandbox": {
+  "metta": {
+   "exit_code": -6,
+   "stderr": "\nthread '<unnamed>' (350465) panicked at lib/src/metta/runner/environment.rs:289:54:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: \"Read-only file system\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  },
+  "python": {
+   "exit_code": 0
+  }
+ },
+ "semantic_validation": {
+  "assertions": [
+   {
+    "assertion": "valid named task is stored",
+    "requirement_id": "TASK-1"
+   },
+   {
+    "assertion": "blank task name is rejected",
+    "requirement_id": "TASK-2"
+   },
+   {
+    "assertion": "stored task owner equals alice",
+    "requirement_id": "TASK-3"
+   }
+  ],
+  "fail_closed_reason": null,
+  "passed": false,
+  "profile": "task-validation-owner-v1",
+  "supported": true
+ }
+}
