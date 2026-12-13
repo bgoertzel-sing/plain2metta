@@ -1,6 +1,6 @@
 {
   "schema": "plain2metta-toolchain/v1",
-  "description": "Pinned external toolchain for the Stage 11 release gate and the semantic-validation backends. Pins are host-independent; each host profile maps tools to local paths. Override the whole file with PLAIN2METTA_TOOLCHAIN=<path>, the profile with PLAIN2METTA_TOOLCHAIN_HOST=<name>, or one tool with PLAIN2METTA_TOOL_<NAME>=<path>.",
+  "description": "Pinned external toolchain for the Stage 11 release gate and the semantic-validation backends. Pins are host-independent; each host profile maps tools to local paths. Override the whole file with PLAIN2METTA_TOOLCHAIN=<path>, the profile with PLAIN2METTA_TOOLCHAIN_HOST=<name>, or one tool with PLAIN2METTA_TOOL_<NAME>=<path>. A bare command name (no slash) is looked up on PATH; other relative paths are relative to this file.",
   "pins": {
     "lean": {
       "version": "4.33.0",
@@ -39,7 +39,7 @@
       "tla2tools": "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T040300Z-plain2metta-stage0-tlc-lean/artifacts/tools/tla2tools.jar",
       "z3": "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/z3",
       "hypothesis_python": "/home/openclaw/research-agent/projects/specatom-hs/experiments/20260817T035226Z-plain2metta-general-semantic-validation-stage0/tools-venv/bin/python",
-      "metta": "/home/openclaw/.local/bin/metta"
+      "metta": "metta"
     }
   }
 }
