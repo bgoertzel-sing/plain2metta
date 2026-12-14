@@ -28,6 +28,25 @@ class SeamMapTests(unittest.TestCase):
                 self.assertLessEqual(int(line), len(lines))
                 self.assertIn(anchor, lines[int(line) - 1])
 
+    def test_seam_map_states_the_requirement_chain_subprocess_count_per_request(self):
+        # H0b added runtime subprocesses to every /api/evaluate request; the map
+        # states how many, and this counts them through the real grading path.
+        from unittest.mock import patch
+        from specatom_hs import requirement_grading
+        stated = re.search(r"requirement-chain subprocesses per request: ([^\n]+)", SEAM_MAP.read_text(encoding="utf-8"))
+        self.assertIsNotNone(stated)
+        counted = []
+        for name in ("01_greeting", "02_task_list", "03_forecast"):
+            calls = []
+            real_metta, real_python = requirement_grading.run_metta_reference, requirement_grading.run_python_reference
+            with patch.object(requirement_grading, "run_metta_reference",
+                              lambda program, **kw: calls.append("metta") or real_metta(program, **kw)),                     patch.object(requirement_grading, "run_python_reference",
+                                 lambda program, **kw: calls.append("python") or real_python(program, **kw)):
+                requirement_grading.grade_requirements(
+                    (ROOT / "examples" / "evaluation" / f"{name}.plain").read_text(encoding="utf-8"))
+            counted.append(f"{name} {len(calls)} ({calls.count('metta')} MeTTa, {calls.count('python')} Python)")
+        self.assertEqual(", ".join(counted), stated.group(1).strip().rstrip("."))
+
 
 if __name__ == "__main__":
     unittest.main()
