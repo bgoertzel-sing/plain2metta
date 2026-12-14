@@ -260,6 +260,17 @@ def _check_acyclic(graph: Mapping[str, list[str]]) -> None:
                 stack.append((child, iter(graph[child])))
 
 
+def _clause_line(source_bytes: bytes, clause_id: str) -> tuple[int, int] | None:
+    """Byte range of the line carrying the exact marker [id:<clause_id>] (']' makes R-1 != R-10)."""
+    marker = b"[id:" + clause_id.encode("utf-8") + b"]"
+    i = source_bytes.find(marker)
+    if i < 0:
+        return None
+    start = source_bytes.rfind(b"\n", 0, i) + 1
+    end = source_bytes.find(b"\n", i)
+    return start, (len(source_bytes) if end < 0 else end)
+
+
 def validate_trace(document: object, *, source_bytes: bytes | None = None,
                    ledger: Mapping[str, Any] | None = None) -> Mapping[str, Any]:
     item = _exact(document, TRACE_FIELDS, "interpretation trace")
@@ -320,6 +331,9 @@ def validate_trace(document: object, *, source_bytes: bytes | None = None,
             cs, ce = _span(settlement["citation_span"], length, f"move {move_id}.citation_span")
             if cs < own[1] and own[0] < ce:  # PDF s5: "another clause in the document decides it"
                 _fail("self_citation", f"move {move_id} cites its own span as evidence")
+            line = _clause_line(source_bytes, move["clause_id"]) if source_bytes is not None else None
+            if line is not None and cs < line[1] and line[0] < ce:  # H1.2b finding 1: same clause
+                _fail("self_citation", f"move {move_id} cites its own clause {move['clause_id']} as evidence")
         elif sink == "consensus":
             budget = settlement["skeptic_budget"]
             if not isinstance(budget, int) or isinstance(budget, bool) or budget < 1:
