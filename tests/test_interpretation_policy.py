@@ -131,3 +131,104 @@ class DispatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReceiptReadingAndForgeryTests(unittest.TestCase):
+    """H1.2b findings 2 and 3."""
+
+    def setUp(self):
+        self.pol = ip.load_policy_file(ip.DEFAULT_POLICY_PATH)
+        self.tr = _trace()
+        self.move = self.tr["moves"][0]
+
+    def _r(self, tr=None):
+        return ip.build_receipt(trace=tr or self.tr, policy=self.pol, move_id=self.move["move_id"],
+                                proposed_by="legacy-profile-reexpression", skeptic={"budget": 0, "attacks": []})
+
+    def test_f2_receipt_records_reading_hash(self):
+        r = self._r()
+        self.assertEqual(r["reading_hash"], it.content_hash(self.move["reading"]))
+
+    def test_f2_reading_hash_mismatch_is_stale(self):
+        r = self._r()
+        r["reading_hash"] = it.content_hash({"other": "reading"})
+        r["receipt_id"] = ip.receipt_id(r)
+        _code(self, lambda: ip.validate_receipt(r, trace=self.tr, policy=self.pol), "stale_ref")
+
+    def test_f3_forged_trace_is_refused(self):
+        forged = copy.deepcopy(self.tr)
+        forged["producer"]["version"] = "forged"  # shape-valid edit; trace_id no longer matches content
+        _code(self, lambda: self._r(forged), "hash_mismatch")
+
+
+class DispatchContractTests(unittest.TestCase):
+    """H1.2b findings 5, 6, 7 and extras (unhashable sink, duplicate answers)."""
+
+    def setUp(self):
+        self.pol = ip.load_policy_file(ip.DEFAULT_POLICY_PATH)
+        self.tr = _trace()
+        self.q = [ip.question(move_id=m["move_id"], clause_id=m["clause_id"],
+                              text=f"For {m['clause_id']}: which reading applies?", alternatives=["a", "b"], rank=i)
+                  for i, m in enumerate(self.tr["moves"])]
+
+    def _ans(self, entry, choice="a"):
+        return ip.answer(entry, choice=choice, answered_by="ben", answered_at="2026-12-14T00:00:00Z")
+
+    def test_f5_budget_comes_from_policy(self):
+        out = ip.dispatch(self.q, policy=self.pol, trace=self.tr)
+        self.assertEqual(len(out["dispatched"]), min(len(self.q), self.pol["question_budget"]))
+        self.assertTrue(all(r["budget"] == self.pol["question_budget"] for r in out["receipts"]))
+
+    def test_f5_budget_above_policy_is_refused(self):
+        _code(self, lambda: ip.dispatch(self.q, policy=self.pol, budget=self.pol["question_budget"] + 1,
+                                        trace=self.tr), "over_budget")
+
+    def test_f6_transitive_invalidation(self):
+        # chain R-TASK-1 <- H-TASK-1 <- R-TASK-3 (M2 depends on M1 depends on M0)
+        tr = copy.deepcopy(self.tr)
+        mv = {m["move_id"]: m for m in tr["moves"]}
+        mv["R-TASK-3"]["depends_on"] = ["H-TASK-1"]
+        q = [ip.question(move_id="R-TASK-1", clause_id="TASK-1", text="TASK-1: which reading?",
+                         alternatives=["a", "b"], rank=0)]
+        out = ip.dispatch(q, budget=0, trace=tr)
+        res = ip.intake(self._ans(out["holes"][0]), dispatched=[], holes=out["holes"], trace=tr)
+        self.assertEqual(res["status"], "late_reopened")
+        self.assertEqual(res["invalidated"], ["H-TASK-1", "R-TASK-1", "R-TASK-3"])
+
+    def test_f7_stale_and_unknown_are_both_status_not_exception(self):
+        out = ip.dispatch(self.q, budget=1, trace=self.tr)
+        ghost = {**out["dispatched"][0], "question_id": "q-unknown"}
+        res = ip.intake(self._ans(ghost), dispatched=out["dispatched"], trace=self.tr)
+        self.assertEqual((res["status"], res["invalidated"]), ("unknown", []))
+
+    def test_duplicate_answer_is_not_applied_twice(self):
+        out = ip.dispatch(self.q, budget=1, trace=self.tr)
+        a = self._ans(out["dispatched"][0])
+        res = ip.intake(a, dispatched=out["dispatched"], trace=self.tr,
+                        answered=[out["dispatched"][0]["question_id"]])
+        self.assertEqual((res["status"], res["invalidated"]), ("duplicate", []))
+
+    def test_unhashable_sink_raises_policy_error(self):
+        bad = copy.deepcopy(dict(self.pol)); bad["rows"] = copy.deepcopy(self.pol["rows"])
+        cls = next(iter(bad["rows"])); bad["rows"][cls]["sinks"] = [["human_answer"]]
+        bad["policy_id"] = ip.policy_id(bad)
+        _code(self, lambda: ip.validate_policy(bad), "malformed")
+        r = ip.build_receipt(trace=self.tr, policy=self.pol, move_id=self.tr["moves"][0]["move_id"],
+                             proposed_by="x", skeptic={"budget": 0, "attacks": []})
+        r["settled_by"]["sink"] = ["source_evidence"]; r["receipt_id"] = ip.receipt_id(r)
+        _code(self, lambda: ip.validate_receipt(r), "malformed")
+
+
+class ReviewOneQuestionClauseMatchTests(unittest.TestCase):
+    """H1.2b review-1 #5 (probe P7): a question for R-1 that names only R-10 is refused."""
+
+    def test_r10_text_does_not_name_r1(self):
+        with self.assertRaises(ip.PolicyError) as cm:
+            ip.question(move_id="M1", clause_id="R-1", text="Does R-10 mean all tasks or named ones?",
+                        alternatives=["all", "named"], rank=1)
+        self.assertEqual(cm.exception.code, "bad_phrasing")
+
+    def test_exact_r1_is_accepted(self):
+        q = ip.question(move_id="M1", clause_id="R-1", text="Does R-1 mean all tasks or named ones?",
+                        alternatives=["all", "named"], rank=1)
+        self.assertEqual(q["clause_id"], "R-1")

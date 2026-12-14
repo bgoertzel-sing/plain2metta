@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -22,7 +23,7 @@ POLICY_FIELDS = {"schema", "policy_id", "version", "review", "question_budget", 
 REVIEW_FIELDS = {"procedure", "approved_by", "approved_at"}
 ROW_FIELDS = {"risk", "sinks", "auto_commit", "min_families", "min_skeptic_budget"}
 RECEIPT_FIELDS = {"schema", "receipt_id", "trace_id", "trace_ref", "move_id", "clause_id", "proposed_by",
-                  "families_concurred", "skeptic", "settled_by", "policy_ref"}
+                  "families_concurred", "skeptic", "settled_by", "policy_ref", "reading_hash"}
 SKEPTIC_FIELDS = {"budget", "attacks"}
 QUESTION_FIELDS = {"question_id", "move_id", "clause_id", "text", "alternatives", "rank"}
 ANSWER_FIELDS = {"question_id", "move_id", "choice", "answered_by", "answered_at", "trace_ref"}
@@ -96,6 +97,8 @@ def validate_policy(document: object) -> Mapping[str, Any]:
         sinks = row["sinks"]
         if not isinstance(sinks, list) or not sinks:
             _fail("malformed", f"rows.{cls}.sinks must be a non-empty list")
+        if not all(isinstance(x, str) for x in sinks):
+            _fail("malformed", f"rows.{cls}.sinks must be strings")
         if len(set(sinks)) != len(sinks):
             _fail("duplicate", f"rows.{cls}.sinks repeats a sink")
         if not isinstance(row["auto_commit"], bool):
@@ -156,13 +159,20 @@ def _move(trace: Mapping[str, Any], move_id: str) -> Mapping[str, Any]:
 
 def build_receipt(*, trace: Mapping[str, Any], policy: Mapping[str, Any], move_id: str,
                   proposed_by: str, skeptic: Mapping[str, Any]) -> dict[str, Any]:
+    try:  # H1.2b finding 3: refuse a forged or malformed trace before recording it
+        it.validate_trace(trace)
+    except PolicyError:
+        raise
+    except it.TraceError as exc:
+        _fail(exc.code, f"build_receipt refuses trace: {exc}")
     move = _move(trace, move_id)
     gate_move(policy, move)
     doc = {"schema": RECEIPT_SCHEMA, "trace_id": trace["trace_id"], "trace_ref": trace_ref(trace),
            "move_id": move_id, "clause_id": move["clause_id"], "proposed_by": proposed_by,
            "families_concurred": list(move["families"]), "skeptic": copy.deepcopy(dict(skeptic)),
            "settled_by": {"sink": move["sink"], "settlement": copy.deepcopy(move["settlement"])},
-           "policy_ref": {"policy_id": policy["policy_id"], "version": policy["version"]}}
+           "policy_ref": {"policy_id": policy["policy_id"], "version": policy["version"]},
+           "reading_hash": it.content_hash(move["reading"])}  # H1.2b finding 2
     doc["receipt_id"] = receipt_id(doc)
     validate_receipt(doc, trace=trace, policy=policy)
     return doc
@@ -181,6 +191,8 @@ def validate_receipt(document: object, *, trace: Mapping[str, Any] | None = None
         _text(doc[k], k)
     if not isinstance(doc["trace_ref"], str) or not it._HASH.match(doc["trace_ref"]):
         _fail("malformed", "trace_ref must be sha256:<64 hex>")
+    if not isinstance(doc["reading_hash"], str) or not it._HASH.match(doc["reading_hash"]):
+        _fail("malformed", "reading_hash must be sha256:<64 hex>")
     fams = doc["families_concurred"]
     if not isinstance(fams, list) or not fams:
         _fail("malformed", "families_concurred must be a non-empty list")
@@ -189,6 +201,8 @@ def validate_receipt(document: object, *, trace: Mapping[str, Any] | None = None
     if not isinstance(sk["attacks"], list):
         _fail("malformed", "skeptic.attacks must be a list")
     sb = _exact(doc["settled_by"], {"sink", "settlement"}, "settled_by")
+    if not isinstance(sb["sink"], str):
+        _fail("malformed", "settled_by.sink must be a string")
     if sb["sink"] not in it.SINKS:
         _fail("bad_sink", f"unknown sink {sb['sink']!r}")
     pr = _exact(doc["policy_ref"], {"policy_id", "version"}, "policy_ref")
@@ -200,7 +214,8 @@ def validate_receipt(document: object, *, trace: Mapping[str, Any] | None = None
             _fail("stale_ref", "receipt refers to a different trace")
         move = _move(trace, doc["move_id"])
         if (move["clause_id"] != doc["clause_id"] or move["sink"] != sb["sink"]
-                or move["settlement"] != sb["settlement"] or list(move["families"]) != fams):
+                or move["settlement"] != sb["settlement"] or list(move["families"]) != fams
+                or it.content_hash(move["reading"]) != doc["reading_hash"]):
             _fail("stale_ref", "receipt disagrees with the move it records")
     if policy is not None and (pr["policy_id"], pr["version"]) != (policy["policy_id"], policy["version"]):
         _fail("stale_ref", "receipt refers to a different policy table")
@@ -217,7 +232,8 @@ def question(*, move_id: str, clause_id: str, text: str, alternatives: Iterable[
         _fail("bad_phrasing", f"question longer than {MAX_QUESTION_CHARS} characters")
     if not text.rstrip().endswith("?") or text.count("?") != 1:
         _fail("bad_phrasing", "exactly one question, ending in '?'")
-    if clause_id not in text:
+    # H1.2b review-1 #5: exact clause match, so "R-10" does not name "R-1"
+    if re.search(r"(?<![A-Za-z0-9_.:-])" + re.escape(clause_id) + r"(?![A-Za-z0-9_-])", text) is None:
         _fail("bad_phrasing", f"question must name its clause {clause_id}")
     if len(alts) < 2 or len(set(alts)) != len(alts):
         _fail("bad_phrasing", "need at least two distinct alternatives")
@@ -228,9 +244,19 @@ def question(*, move_id: str, clause_id: str, text: str, alternatives: Iterable[
     return q
 
 
-def dispatch(questions: Iterable[Mapping[str, Any]], *, budget: int, trace: Mapping[str, Any]) -> dict[str, Any]:
+def dispatch(questions: Iterable[Mapping[str, Any]], *, trace: Mapping[str, Any],
+             policy: Mapping[str, Any] | None = None, budget: int | None = None) -> dict[str, Any]:
     """Dispatch the `budget` best-ranked questions; everything below the budget line becomes a hole
-    (never a silent commitment). Every question gets a receipt either way."""
+    (never a silent commitment). Every question gets a receipt either way.
+    H1.2b finding 5: with a policy, the budget defaults to policy.question_budget and may not exceed it."""
+    if policy is not None:
+        cap = _int(policy["question_budget"], "question_budget")
+        if budget is None:
+            budget = cap
+        elif _int(budget, "budget") > cap:
+            _fail("over_budget", f"budget {budget} exceeds policy question_budget {cap}")
+    if budget is None:
+        _fail("malformed", "dispatch needs a policy or an explicit budget")
     _int(budget, "budget")
     ref = trace_ref(trace)
     qs = sorted((dict(_exact(q, QUESTION_FIELDS, "question")) for q in questions),
@@ -267,7 +293,7 @@ def _dependents(trace: Mapping[str, Any], move_id: str) -> list[str]:
 
 
 def intake(ans: Mapping[str, Any], *, dispatched: Iterable[Mapping[str, Any]], trace: Mapping[str, Any],
-           holes: Iterable[Mapping[str, Any]] = ()) -> dict[str, Any]:
+           holes: Iterable[Mapping[str, Any]] = (), answered: Iterable[str] = ()) -> dict[str, Any]:
     """Answer intake. stale: the trace changed since dispatch, nothing applied (re-ask).
     accepted: answer to an open question. late_reopened: answer to a question that had already
     become an over-budget hole; the hole and every transitive dependent are invalidated."""
@@ -276,10 +302,13 @@ def intake(ans: Mapping[str, Any], *, dispatched: Iterable[Mapping[str, Any]], t
         _text(a[k], f"answer.{k}")
     if a["trace_ref"] != trace_ref(trace):
         return {"status": "stale", "question_id": a["question_id"], "invalidated": []}
+    # H1.2b finding 7: stale, duplicate and unknown answers are all reported as a status and apply nothing
+    if a["question_id"] in set(answered):
+        return {"status": "duplicate", "question_id": a["question_id"], "invalidated": []}
     pending = {q["question_id"]: ("accepted", q) for q in dispatched}
     pending.update({h["question_id"]: ("late_reopened", h) for h in holes})
     if a["question_id"] not in pending:
-        _fail("stale_ref", f"answer to unknown question {a['question_id']}")
+        return {"status": "unknown", "question_id": a["question_id"], "invalidated": []}
     status, q = pending[a["question_id"]]
     if q["move_id"] != a["move_id"]:
         _fail("stale_ref", "answer move_id disagrees with its question")

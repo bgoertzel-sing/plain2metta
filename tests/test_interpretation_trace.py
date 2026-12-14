@@ -304,3 +304,58 @@ class FixtureFileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SameClauseCitationTests(unittest.TestCase):
+    """H1.2b finding 1: a source_evidence citation must come from ANOTHER clause (PDF s5),
+    not merely a non-overlapping span inside the move's own [id:X] clause line."""
+
+    def test_citation_inside_own_clause_line_is_refused(self):
+        start = SRC.index(b"- [id:R-1]")
+        own = {"start": start, "end": SRC.index(b" without")}
+        cite = {"start": SRC.index(b"without"), "end": len(SRC) - 1}
+        moves = [{"move_id": "M1", "move_class": "term_grounding", "clause_id": "R-1", "span": own,
+                  "depends_on": [], "families": ["hand-authored"],
+                  "reading": {"ledger_term": "Task", "phrase": ":Task:"},
+                  "sink": "source_evidence", "settlement": {"citation_span": cite}}]
+        tr = _trace(moves=moves)  # build_trace does not validate; the validator must refuse it
+        with self.assertRaises(it.TraceError) as cm:
+            it.validate_trace(tr, source_bytes=SRC, ledger=_ledger())
+        self.assertEqual(cm.exception.code, "self_citation")
+
+    def _mislabelled(self, label):
+        start = SRC.index(b"- [id:R-1]")
+        own = {"start": start, "end": SRC.index(b" without")}
+        cite = {"start": SRC.index(b"without"), "end": len(SRC) - 1}
+        return [{"move_id": "M1", "move_class": "term_grounding", "clause_id": label, "span": own,
+                 "depends_on": [], "families": ["hand-authored"],
+                 "reading": {"ledger_term": "Task", "phrase": ":Task:"},
+                 "sink": "source_evidence", "settlement": {"citation_span": cite}}]
+
+    def test_review1_mislabelled_clause_id_cannot_evade_same_clause_rule(self):
+        # review-1 probes P2 (label names another existing clause) and P3 (label names no clause)
+        for label in ("R-2", "NOPE-9"):
+            with self.subTest(label=label):
+                tr = _trace(moves=self._mislabelled(label))
+                with self.assertRaises(it.TraceError) as cm:
+                    it.validate_trace(tr, source_bytes=SRC, ledger=_ledger())
+                self.assertIn(cm.exception.code, {"self_citation", "malformed"})
+
+    def test_review1_unhashable_sink_or_class_is_trace_error(self):
+        # review-1 probes P5/P5b: list-valued sink / move_class must be TraceError, not TypeError
+        for field in ("sink", "move_class"):
+            with self.subTest(field=field):
+                moves = self._mislabelled("R-1")
+                moves[0][field] = ["source_evidence"]
+                with self.assertRaises(it.TraceError):
+                    it.validate_trace(_trace(moves=moves))
+
+    def test_clause_match_is_exact_r1_vs_r10(self):
+        src = SRC + b"- [id:R-10] The service shall log every :Task:.\n"
+        cite = {"start": src.index(b"- [id:R-10]"), "end": len(src) - 1}
+        moves = [{"move_id": "M1", "move_class": "term_grounding", "clause_id": "R-1", "span": dict(REQ_SPAN),
+                  "depends_on": [], "families": ["hand-authored"],
+                  "reading": {"ledger_term": "Task", "phrase": ":Task:"},
+                  "sink": "source_evidence", "settlement": {"citation_span": cite}}]
+        tr = _trace(moves=moves, source=src)  # R-10 is another clause: admitted
+        self.assertIs(it.validate_trace(tr, source_bytes=src, ledger=_ledger(source=src)), tr)

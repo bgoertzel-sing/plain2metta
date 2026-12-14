@@ -260,6 +260,27 @@ def _check_acyclic(graph: Mapping[str, list[str]]) -> None:
                 stack.append((child, iter(graph[child])))
 
 
+def _clause_line(source_bytes: bytes, clause_id: str) -> tuple[int, int] | None:
+    """Byte range of the line carrying the exact marker [id:<clause_id>] (']' makes R-1 != R-10)."""
+    marker = b"[id:" + clause_id.encode("utf-8") + b"]"
+    i = source_bytes.find(marker)
+    if i < 0:
+        return None
+    start = source_bytes.rfind(b"\n", 0, i) + 1
+    end = source_bytes.find(b"\n", i)
+    return start, (len(source_bytes) if end < 0 else end)
+
+
+_MARKER = re.compile(rb"\[id:([^\]\s]+)\]")
+
+
+def _span_lines(source_bytes: bytes, span: tuple[int, int]) -> tuple[int, int]:
+    """Byte range of the whole line(s) that the span [start, end) lies on."""
+    start = source_bytes.rfind(b"\n", 0, span[0]) + 1
+    end = source_bytes.find(b"\n", max(span[1] - 1, span[0]))
+    return start, (len(source_bytes) if end < 0 else end)
+
+
 def validate_trace(document: object, *, source_bytes: bytes | None = None,
                    ledger: Mapping[str, Any] | None = None) -> Mapping[str, Any]:
     item = _exact(document, TRACE_FIELDS, "interpretation trace")
@@ -291,13 +312,14 @@ def validate_trace(document: object, *, source_bytes: bytes | None = None,
     if not isinstance(moves, list) or not moves:
         _fail("malformed", "moves must be a non-empty list")
     graph: dict[str, list[str]] = {}
+    mislabels: list[str] = []
     for index, raw in enumerate(moves):
         move = _exact(raw, MOVE_FIELDS, f"move[{index}]")
         move_id = _ident(move["move_id"], f"move[{index}].move_id")
         if move_id in graph:
             _fail("duplicate_move_id", f"move id {move_id!r} appears twice")
         cls = move["move_class"]
-        if cls not in MOVE_CLASSES:
+        if not isinstance(cls, str) or cls not in MOVE_CLASSES:
             _fail("unknown_move_class", f"move {move_id}: {cls!r}")
         _ident(move["clause_id"], f"move {move_id}.clause_id")
         own = _span(move["span"], length, f"move {move_id}.span")
@@ -310,8 +332,14 @@ def validate_trace(document: object, *, source_bytes: bytes | None = None,
         if len(set(families)) != len(families):
             _fail("malformed", f"move {move_id} lists a family twice")
         _reading(move_id, cls, move["reading"], own, source_bytes)
+        own_line = None
+        if source_bytes is not None:  # H1.2b review-1 #1: the clause comes from the span, not the label
+            own_line = _span_lines(source_bytes, own)
+            markers = {m.decode("utf-8", "replace") for m in _MARKER.findall(source_bytes[own_line[0]:own_line[1]])}
+            if markers and move["clause_id"] not in markers:  # raised after the trace_id check, so tamper stays hash_mismatch
+                mislabels.append(f"move {move_id}.clause_id {move['clause_id']!r} does not match the clause marker on its span line")
         sink = move["sink"]
-        if sink not in SINKS:
+        if not isinstance(sink, str) or sink not in SINKS:
             _fail("bad_sink", f"move {move_id}: {sink!r} is not one of the three sinks")
         if sink not in MOVE_CLASSES[cls]["sinks"]:
             _fail("bad_sink", f"move {move_id}: class {cls} may not settle via {sink}")
@@ -320,6 +348,9 @@ def validate_trace(document: object, *, source_bytes: bytes | None = None,
             cs, ce = _span(settlement["citation_span"], length, f"move {move_id}.citation_span")
             if cs < own[1] and own[0] < ce:  # PDF s5: "another clause in the document decides it"
                 _fail("self_citation", f"move {move_id} cites its own span as evidence")
+            lines = [l for l in (own_line, _clause_line(source_bytes, move["clause_id"]) if source_bytes is not None else None) if l]
+            if any(cs < l[1] and l[0] < ce for l in lines):  # H1.2b finding 1: same clause
+                _fail("self_citation", f"move {move_id} cites its own clause {move['clause_id']} as evidence")
         elif sink == "consensus":
             budget = settlement["skeptic_budget"]
             if not isinstance(budget, int) or isinstance(budget, bool) or budget < 1:
@@ -347,6 +378,8 @@ def validate_trace(document: object, *, source_bytes: bytes | None = None,
     # Identity is checked last so structural defects report their own code.
     if item["trace_id"] != trace_id(item):
         _fail("hash_mismatch", "trace_id does not match canonical bytes")
+    if mislabels:
+        _fail("malformed", mislabels[0])
     return item
 
 
