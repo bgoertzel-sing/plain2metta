@@ -12,14 +12,29 @@ from webapp.app import app
 
 ROOT = Path(__file__).resolve().parents[1]
 COLD_LEAN_BUILD_SECONDS = 17  # measured cold build of the kernel package on pop-os (H0a review)
+# What the bound has to catch (H0c): a limit too short to survive a cold build
+# (under 3x the measured build), and a limit so long that a hung build stalls
+# the gate for minutes (over 6x; the pre-H0a value was 900 s).
+MIN_FACTOR, MAX_FACTOR = 3, 6
+
+
+def warmup_limit_ok(limit):
+    return MIN_FACTOR * COLD_LEAN_BUILD_SECONDS <= limit <= MAX_FACTOR * COLD_LEAN_BUILD_SECONDS
 
 
 class ToolchainFollowupTests(unittest.TestCase):
     def test_lean_warmup_limit_is_a_cold_build_with_margin(self):
         manifest = json.loads((ROOT / "toolchain" / "manifest.json").read_text(encoding="utf-8"))
         limit = manifest["lean_warmup_timeout_seconds"]
-        self.assertGreaterEqual(limit, 3 * COLD_LEAN_BUILD_SECONDS)
-        self.assertLessEqual(limit, 180)
+        self.assertTrue(warmup_limit_ok(limit), limit)
+
+    def test_lean_warmup_bound_rejects_what_it_should_catch(self):
+        # The bound is not the chosen value: it rejects the old 900 s limit, the
+        # H0b 180 s limit (over 10x the build), and anything under 3x the build.
+        for bad in (900, 180, 3 * COLD_LEAN_BUILD_SECONDS - 1, COLD_LEAN_BUILD_SECONDS):
+            self.assertFalse(warmup_limit_ok(bad), bad)
+        for good in (3 * COLD_LEAN_BUILD_SECONDS, 90, 6 * COLD_LEAN_BUILD_SECONDS):
+            self.assertTrue(warmup_limit_ok(good), good)
 
     def test_missing_z3_reports_the_missing_tool_not_a_directory_error(self):
         for path in ("", "/nonexistent/z3", str(ROOT)):

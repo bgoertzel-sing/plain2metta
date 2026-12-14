@@ -1,6 +1,6 @@
 {
-  "schema": "plain2metta-evaluation-requirement-checks/v1",
-  "description": "H0b per-requirement checks for the three admitted evaluation examples. 'plan_fixture' is the Stage 3 oracle (hand-authored fixture: case ids, descriptions, expected values); 'harness' is the implementation side (MeTTa and Python call expressions plus support definitions appended to the reviewed profile programs). The two sections are kept apart: the plan never sees the harness and the harness never sees expected values. Support definitions marked here were added in H0b where the original profile program did not implement a requirement (forecast FORECAST-2..4 in both runtimes; Python FORECAST-1).",
+  "schema": "plain2metta-evaluation-requirement-checks/v2",
+  "description": "Per-requirement checks for the three admitted evaluation examples (H0b, revised in H0c). 'plan_fixture' is the Stage 3 oracle (hand-authored fixture: case ids, descriptions, expected values). 'harness' is the implementation side: 'calls' are MeTTa and Python expressions that must invoke a function the reviewed profile program defines (checked when loaded); 'metta_observers' may only define projections out of constructors the program returns, never behaviour. A call is null where the profile program defines no function for the requirement in that runtime; that runtime is then recorded as inapplicable and the requirement cannot reach G3. The plan never sees the harness and the harness never sees expected values.",
   "profiles": {
     "greeting-trace-v1": {
       "plan_fixture": {
@@ -30,8 +30,7 @@
         ]
       },
       "harness": {
-        "metta_support": "(= (greeting-text (Greeting $text $trace)) $text)\n(= (greeting-trace (Greeting $text $trace)) $trace)\n",
-        "python_support": "",
+        "metta_observers": "(= (greeting-text (Greeting $text $trace)) $text)\n(= (greeting-trace (Greeting $text $trace)) $trace)\n",
         "calls": {
           "GREET-1/request-a-gets-greeting": {
             "metta": "(greeting-text (make-greeting \"hello\" \"trace-123\"))",
@@ -92,8 +91,7 @@
         ]
       },
       "harness": {
-        "metta_support": "(= (task-status (StoredTask $name $owner)) \"stored\")\n(= (task-status (Rejected $reason)) \"rejected\")\n(= (task-name (StoredTask $name $owner)) $name)\n(= (task-owner (StoredTask $name $owner)) $owner)\n(= (task-reason (Rejected $reason)) $reason)\n",
-        "python_support": "",
+        "metta_observers": "(= (task-status (StoredTask $name $owner)) \"stored\")\n(= (task-status (Rejected $reason)) \"rejected\")\n(= (task-name (StoredTask $name $owner)) $name)\n(= (task-owner (StoredTask $name $owner)) $owner)\n(= (task-reason (Rejected $reason)) $reason)\n",
         "calls": {
           "TASK-1/valid-task-stored": {
             "metta": "(task-status (add-task \"Write report\" \"alice\"))",
@@ -179,44 +177,43 @@
         ]
       },
       "harness": {
-        "metta_support": "(= (forecasts-for $horizon) (Cons (Forecast 42 $horizon) Nil))\n(= (list-length Nil) 0)\n(= (list-length (Cons $head $tail)) (+ 1 (list-length $tail)))\n(= (first-horizon (Cons (Forecast $value $horizon) $tail)) $horizon)\n(= (compare-with-baseline $forecast $name $baseline) (Comparison $name (- $forecast $baseline)))\n(= (comparison-baseline (Comparison $name $delta)) $name)\n(= (comparison-delta (Comparison $name $delta)) $delta)\n(= (split-report $train-end $evaluation-start) (Split $train-end $evaluation-start))\n(= (split-train-end (Split $train-end $evaluation-start)) $train-end)\n(= (split-evaluation-start (Split $train-end $evaluation-start)) $evaluation-start)\n",
-        "python_support": "def eligible_train(time, start):\n    return time < start\ndef forecasts_for(horizon):\n    return [{'value': 42, 'horizon': horizon}]\ndef compare_with_baseline(forecast, name, baseline):\n    return {'baseline': name, 'delta': forecast - baseline}\ndef split_report(train_end, evaluation_start):\n    return {'train_end': train_end, 'evaluation_start': evaluation_start}\n",
+        "metta_observers": "",
         "calls": {
           "FORECAST-1/earlier-observation-eligible": {
             "metta": "(eligible-train 10 20)",
-            "python": "eligible_train(10, 20)"
+            "python": null
           },
           "FORECAST-1/future-observation-excluded": {
             "metta": "(eligible-train 30 20)",
-            "python": "eligible_train(30, 20)"
+            "python": null
           },
           "FORECAST-1/window-start-excluded": {
             "metta": "(eligible-train 20 20)",
-            "python": "eligible_train(20, 20)"
+            "python": null
           },
           "FORECAST-2/one-forecast-emitted": {
-            "metta": "(list-length (forecasts-for \"24h\"))",
-            "python": "len(forecasts_for('24h'))"
+            "metta": null,
+            "python": null
           },
           "FORECAST-2/declared-horizon": {
-            "metta": "(first-horizon (forecasts-for \"24h\"))",
-            "python": "forecasts_for('24h')[0]['horizon']"
+            "metta": null,
+            "python": null
           },
           "FORECAST-3/baseline-named": {
-            "metta": "(comparison-baseline (compare-with-baseline 42 \"seasonal-naive\" 40))",
-            "python": "compare_with_baseline(42, 'seasonal-naive', 40)['baseline']"
+            "metta": null,
+            "python": null
           },
           "FORECAST-3/baseline-delta": {
-            "metta": "(comparison-delta (compare-with-baseline 42 \"seasonal-naive\" 40))",
-            "python": "compare_with_baseline(42, 'seasonal-naive', 40)['delta']"
+            "metta": null,
+            "python": null
           },
           "FORECAST-4/train-end-reported": {
-            "metta": "(split-train-end (split-report 19 20))",
-            "python": "split_report(19, 20)['train_end']"
+            "metta": null,
+            "python": null
           },
           "FORECAST-4/evaluation-start-reported": {
-            "metta": "(split-evaluation-start (split-report 19 20))",
-            "python": "split_report(19, 20)['evaluation_start']"
+            "metta": null,
+            "python": null
           }
         }
       }

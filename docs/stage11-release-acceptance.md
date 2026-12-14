@@ -27,6 +27,8 @@ the replay. The final experiment records the exact commands and tool hashes.
 | Unsupported or unresolved executable meaning | `Blocked` or `Unknown`; never semantic validation | calculus, plan, vertical-policy, and UI tests |
 | Wrong output or cross-runtime divergence | `Fail`; exit zero cannot override observations | dual-runtime and verdict tests |
 | A dual runtime crashes or exits non-zero (e.g. Hyperon panic) | `Unknown` with G2 false; never reported as a pass or a divergence | verdict-composition and requirement-grading tests |
+| MeTTa exits 0 but fails (an `(Error ...)` atom, no output, several results, a missing case) | `Unknown` with G2 false and the failure named; never a 422 without grades | H0c grading-followup tests |
+| A requirement whose program defines no function for it | Runtime inapplicable; verdict stays below G3 | H0c grading-followup tests, canary |
 | Timeout or resource exhaustion | `Unknown` or `Blocked`, with exact bounds retained | bounded sandbox and backend tests |
 | Validation author sees generated implementation bodies | Reject role-confused input | validation-plan role-separation tests |
 | Missing authorization or stale review approval | Reject before execution or download | semantic API authorization tests |

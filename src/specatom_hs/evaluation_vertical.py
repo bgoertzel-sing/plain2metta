@@ -224,3 +224,57 @@ def build_stage_1_through_8(source: str, *, metta_runner=None, python_runner=Non
     return {"ancestry": ancestry, "verdicts": verdicts, "admission_verdict": admission_verdict,
             "evidence_projection": evidence_projection,
             "release_metadata": evidence_projection["release_metadata"]}
+
+
+CONSISTENCY_CAP = "G2"
+
+
+def reconcile_legacy_and_requirements(payload: dict) -> dict:
+    """Projection rule for one /api/evaluate response (H0c).
+
+    The legacy semantic_validation.passed (byte-exact profile output, from its
+    own MeTTa/Python runs in evaluation.evaluate_plain) and the requirement
+    verdicts (requirement_grading, separate runs) can disagree within one
+    response.  "Agree" means: legacy passed exactly when every requirement
+    verdict is pass.  On disagreement the response says so in "consistency"
+    and no requirement verdict is reported past G2: G3-G6 are cleared, a pass
+    becomes unknown, the composed vector is kept as composed_grade_achieved,
+    and the residual risk names the disagreement.  The composed verdict
+    artifacts themselves (artifact_id, content_hash) are not changed.
+    """
+    legacy = payload["semantic_validation"]["passed"]
+    verdicts = payload["evidence_projection"]["verdicts"]
+    requirements_pass = bool(verdicts) and all(item["status"] == "pass" for item in verdicts)
+    agree = legacy is requirements_pass
+    capped, projected = [], []
+    for verdict in verdicts:
+        vector = verdict["grade_achieved"]["vector"]
+        if agree or not any(vector[key] for key in ("G3", "G4", "G5", "G6")):
+            projected.append(verdict)
+            continue
+        new_vector = {key: (value if key in ("G0", "G1", "G2") else False) for key, value in vector.items()}
+        reason = ("legacy semantic_validation.passed=%s disagrees with the requirement verdicts in this response; "
+                  "reported grade capped at %s" % (legacy, CONSISTENCY_CAP))
+        projected.append({**verdict,
+                          "grade_achieved": {**verdict["grade_achieved"], "vector": new_vector,
+                                             "achieved": [key for key, value in new_vector.items() if value]},
+                          "composed_grade_achieved": verdict["grade_achieved"],
+                          "status": "unknown" if verdict["status"] == "pass" else verdict["status"],
+                          "residual_risk": reason + "; " + verdict["residual_risk"]})
+        capped.append(verdict["requirement_id"])
+    if agree:
+        note = "legacy semantic_validation.passed and the requirement verdicts agree"
+    else:
+        note = ("legacy semantic_validation.passed=%s and the requirement verdicts (all pass: %s) disagree; they come "
+                "from separate runs, so no requirement is reported past %s" % (legacy, requirements_pass, CONSISTENCY_CAP))
+    payload = dict(payload)
+    payload["evidence_projection"] = dict(payload["evidence_projection"], verdicts=projected,
+                                          requirement_residual_risk={item["requirement_id"]: item["residual_risk"]
+                                                                     for item in projected})
+    payload["verdicts"] = projected
+    payload["consistency"] = {"legacy_semantic_validation_passed": legacy,
+                              "requirement_verdicts_all_pass": requirements_pass,
+                              "agree": agree, "cap": None if agree else CONSISTENCY_CAP,
+                              "capped_requirements": capped, "note": note}
+    payload["evidence_projection"]["consistency"] = payload["consistency"]
+    return payload

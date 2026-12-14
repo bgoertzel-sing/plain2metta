@@ -35,6 +35,9 @@ PAYLOAD_FIELDS = {
     "Counterexample": {"counterexample_id", "obligation_ref", "evidence_ref", "case", "observations", "shrinking", "replay"},
     "ValidationVerdict": {"verdict_id", "obligation_ref", "implementation_ref", "validation_plan_ref", "runtime_evidence_refs", "grade_achieved", "status", "counterexample_refs", "residual_risk", "assumptions_used"},
 }
+# Optional payload fields (H0c): a run that exited 0 but failed anyway (e.g. a
+# MeTTa (Error ...) atom) carries a non-blank runtime_failure description.
+OPTIONAL_PAYLOAD_FIELDS = {"RuntimeEvidence": {"runtime_failure"}}
 
 
 def _exact(value: object, fields: set[str], label: str) -> Mapping[str, Any]:
@@ -112,7 +115,11 @@ def validate_semantic_artifact(document: object) -> tuple[ArtifactKind, tuple[Ar
         raise ValueError("provenance identity fields must be non-blank text")
     if not isinstance(provenance["input_hashes"], list) or provenance["input_hashes"] != [ref.content_hash for ref in refs]:
         raise ValueError("provenance input_hashes do not match exact upstream order")
-    payload = _exact(item["payload"], PAYLOAD_FIELDS[artifact_type], f"{artifact_type} payload")
+    optional = OPTIONAL_PAYLOAD_FIELDS.get(artifact_type, set()) & set(item["payload"]) if isinstance(item["payload"], Mapping) else set()
+    payload = _exact(item["payload"], PAYLOAD_FIELDS[artifact_type] | optional, f"{artifact_type} payload")
+    for key in optional:
+        if not isinstance(payload[key], str) or not payload[key].strip():
+            raise ValueError(f"{artifact_type} {key} must be non-blank text")
     _json_value(payload, "payload")
     embedded = _embedded_refs(payload)
     if any(ref not in refs for ref in embedded):

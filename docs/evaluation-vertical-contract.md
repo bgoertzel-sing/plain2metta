@@ -85,6 +85,25 @@ Where the implementation now stands against the text above:
   executed; see `mutation_report()`.
 - `docs/design/h0/seam-map.md` lists where later stages touch this code.
 
+### H0c changes (2026-12-14)
+
+- A MeTTa run that exits 0 but prints an `(Error ...)` atom, nothing, several
+  results for one case, or misses a plan case records `runtime_failure` on its
+  RuntimeEvidence; the verdict is `unknown` with G2 false and the residual
+  risk names the failure. `/api/evaluate` no longer answers 422 for these.
+- Every observation's `oracle_role` is the plan's authoring operation
+  (`fixture-validation-author` for all current plans); a wrong output is
+  reported "against fixture oracle".
+- The response carries `consistency`: whether the legacy
+  `semantic_validation.passed` (separate byte-exact runs) and the requirement
+  verdicts agree. On disagreement no requirement is reported past G2; the
+  composed vector stays in `composed_grade_achieved`.
+- Requirement checks call only functions the reviewed profile programs
+  define. The forecast programs define `eligible-train` (MeTTa) and nothing
+  else, so FORECAST-1 has MeTTa evidence only and FORECAST-2..4 have none; all
+  four are `unknown` at G0/G1, and the forecast response reports
+  `consistency.agree = false`.
+
 ## Release metadata and acceptance
 
 Stage 10 is not rerun per request. The repository-shipped
