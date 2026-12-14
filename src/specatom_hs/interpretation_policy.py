@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
@@ -231,7 +232,8 @@ def question(*, move_id: str, clause_id: str, text: str, alternatives: Iterable[
         _fail("bad_phrasing", f"question longer than {MAX_QUESTION_CHARS} characters")
     if not text.rstrip().endswith("?") or text.count("?") != 1:
         _fail("bad_phrasing", "exactly one question, ending in '?'")
-    if clause_id not in text:
+    # H1.2b review-1 #5: exact clause match, so "R-10" does not name "R-1"
+    if re.search(r"(?<![A-Za-z0-9_.:-])" + re.escape(clause_id) + r"(?![A-Za-z0-9_-])", text) is None:
         _fail("bad_phrasing", f"question must name its clause {clause_id}")
     if len(alts) < 2 or len(set(alts)) != len(alts):
         _fail("bad_phrasing", "need at least two distinct alternatives")

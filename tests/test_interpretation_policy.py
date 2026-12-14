@@ -217,3 +217,18 @@ class DispatchContractTests(unittest.TestCase):
                              proposed_by="x", skeptic={"budget": 0, "attacks": []})
         r["settled_by"]["sink"] = ["source_evidence"]; r["receipt_id"] = ip.receipt_id(r)
         _code(self, lambda: ip.validate_receipt(r), "malformed")
+
+
+class ReviewOneQuestionClauseMatchTests(unittest.TestCase):
+    """H1.2b review-1 #5 (probe P7): a question for R-1 that names only R-10 is refused."""
+
+    def test_r10_text_does_not_name_r1(self):
+        with self.assertRaises(ip.PolicyError) as cm:
+            ip.question(move_id="M1", clause_id="R-1", text="Does R-10 mean all tasks or named ones?",
+                        alternatives=["all", "named"], rank=1)
+        self.assertEqual(cm.exception.code, "bad_phrasing")
+
+    def test_exact_r1_is_accepted(self):
+        q = ip.question(move_id="M1", clause_id="R-1", text="Does R-1 mean all tasks or named ones?",
+                        alternatives=["all", "named"], rank=1)
+        self.assertEqual(q["clause_id"], "R-1")

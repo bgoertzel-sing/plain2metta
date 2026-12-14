@@ -8,6 +8,11 @@ Source: plain2metta v3, sections 5 and 6.3-6.4 and A.4.2 (c)-(e). Code: `src/spe
 - **Self-citation ban** (`self_citation`): a `source_evidence` settlement may not cite a span that overlaps
   the move's own span. The prose being interpreted cannot be evidence for its own reading. Evidence
   must come from elsewhere, normally the definition clause recorded in the ledger.
+- **Same clause, bound to the span (H1.2b finding 1, review-1 #1).** When source bytes are given, the citation may not overlap
+  the line(s) of the move's own span, nor the line carrying `[id:<clause_id>]` (exact match: `]` closes the marker, so R-1 != R-10).
+  The clause is derived from the span, not trusted from the label: if the span's line carries `[id:X]` markers and
+  `clause_id` is none of them, the trace is refused (`malformed`, checked after the `trace_id` hash so a tampered trace
+  still reports `hash_mismatch`). A list-valued `sink` or `move_class` raises `TraceError`, not `TypeError`.
 - **Ledger binding**: the ledger now carries `source {path, content_hash, byte_length}`. `ledger_ref` is
   typed (`ledger_id` is an identifier, `content_hash` is `sha256:<64 hex>`, `version` is an int >= 1). When source
   bytes are given, every ledger `source_span` must lie inside them (`span_overflow`) and the ledger's
@@ -52,6 +57,13 @@ and judgements are in `scripts/build_legacy_traces.py` (`CLASSIFY`, `HOLES`).
 | FORECAST-3 | scope_resolution/source_evidence | term_grounding/source_evidence | `:Forecast:` is fixed by its definition. **Open:** "a named baseline" is fixed by no definition, so this grounding covers only the term. Which baseline is not recorded as a hole because fixtures must stay byte-identical in H1.2b. Proposed as a hole for the next fixture revision |
 | FORECAST-4 | scope_resolution/source_evidence | scope_resolution/human_answer | "for each result" reads as per result or per run; the prose does not choose |
 
+**Three structural changes (H1.2b review-1 #2).** These are not reclassifications. Each one is justified or listed open:
+| change H1.1 -> H1.2 | judgement |
+|---|---|
+| `G-<Term>` grounding moves removed (one per `Definition` line, clause `DEF-<Term>`) | **Justified.** Each one cited its own span (`citation_span == span`), which §5 of the PDF and the `self_citation` rule now refuse. The grounding itself is not lost: it lives in the ledger (one row per definition, with `source_span`). Each requirement-level `term_grounding` cites that definition span and names it in `reading.ledger_term`. |
+| every `depends_on` edge removed | **Justified for the removed targets.** In H1.1 every edge pointed at a `G-<Term>` move, and those moves are gone. The link to the definition now goes through `citation_span` plus `reading.ledger_term`. The only edges in H1.2 are `H-<id> -> R-<id>` (a hole depends on its requirement). **Open:** for non-`term_grounding` moves (e.g. FORECAST-1 on `:Observation:`), the term use is no longer recorded as an edge, so the transitive invalidation (finding 6) does not reach them when a definition changes. Proposed for the next fixture revision: definition-change invalidation keyed on the ledger term. |
+| `Observation` left in the 03 ledger with no grounding move | **Open, by fixture freeze.** `:Observation:` is defined on line 2 of 03_forecast.plain, and the ledger grounds it. FORECAST-1 is the only clause that uses it, and it is a `temporal_reading`/`human_answer`, so its reading carries no `ledger_term`. H1.1 recorded the use only through the removed edge to `G-Observation`. Restoring it needs a new move, and fixtures must stay byte-identical in H1.2b. Proposed for the next fixture revision. |
+
 ## 4. Policy table v1 (data + loader)
 The file is `interpretation_policy_v1.json` (`plain2metta-policy-table/v1`). It has one row per move class with
 `risk, sinks, auto_commit, min_families, min_skeptic_budget`, a `question_budget`, and a `review` block.
@@ -76,6 +88,8 @@ Fields: `receipt_id` (content hash), `trace_id`, `trace_ref` (hash of the whole 
 `settled_by {sink, settlement}` and `policy_ref {policy_id, version}`. `build_receipt` runs the gate first.
 `validate_receipt` checks shape and hash. Against a trace or policy it raises `stale_ref` if the trace changed,
 the move is gone, the receipt disagrees with the move, or the policy differs.
+- **`reading_hash`, by reference (deliberate, H1.2b finding 2).** The receipt records `reading_hash = content_hash(move.reading)` and not the reading or a source excerpt. The choice is deliberate: the reading already lives in the trace that `trace_ref` pins, and copying it would create a second place where it could drift. Consequence for callers: `validate_receipt(receipt)` **without** a trace checks only the shape and the hash format, so any well-formed `reading_hash` passes. Only `validate_receipt(receipt, trace=...)` proves that the receipt matches the decided reading (`stale_ref` otherwise). A receipt cannot be read on its own; the trace must travel with it.
+- **What `build_receipt` validates (finding 3).** It runs `validate_trace(trace)` **without** source bytes or ledger. That covers shape, ids, sinks, the dependency graph and `trace_id` (an edited trace that is not re-hashed is refused with `hash_mismatch`; a re-hashed one is simply a new trace). It does **not** cover phrase-in-span, ledger binding, the same-clause check or the clause-label binding, because these need the source bytes. Callers must run `validate_trace(trace, source_bytes=..., ledger=...)` before issuing receipts. Passing source and ledger into `build_receipt` is open for H2.
 
 ## 6. Question dispatch
 - **Phrasing** (`question`): exactly one '?', at the end; names its clause id; at most 240 characters;

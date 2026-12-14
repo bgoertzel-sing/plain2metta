@@ -28,9 +28,9 @@ Trust-plane rule (§8.1): everything that reasons "can only propose". So H1 prod
 
 ## 3. Holes (§8 does not specify these)
 1. **Envelope format.** §8 says "ledger-compatible signed envelopes" but gives no fields, no signature
-   algorithm and no key holder. Appendix A is said to "bake this in". This task did not read Appendix A.
+   algorithm and no key holder. Appendix A does not fill this in: A.4.2(f) only asks for alignment "with the Omega Code signed-envelope format (Section 8)" and defines no fields.
 2. **Which hash.** H1 uses `sha256:` over canonical JSON. §8 does not name the ledger's hash or its canonicalization.
-3. **What gets anchored.** §8.3 names traces and G-verdicts. Receipts and policy tables are not named, so anchoring them is an assumption.
+3. **What gets anchored, and how.** §8.3 names traces and G-verdicts. §8.6 names "signed receipts" and "policy versions" in the evidence chain (see the rows above). §8 does not say whether receipts and policy tables are hash-anchored as separate artifacts or only reached through a trace. Anchoring each one separately is an assumption.
 4. **Ordering and chaining.** The "global signed causal ledger" (§8.1) implies causal order, but §8 gives no parent-link field. H1 receipts are not chained (h1-2-policy.md §7).
 5. **Signer identity.** The broker signs (§8.1), but §8 does not say how a Plain2Metta producer identity (`proposed_by`, `answered_by`) maps to seats.
 6. **G-verdict acceptance splice** (§8.5 ReadyForReview -> Accepted). This is out of H1 scope: H1 produces no G-vectors.
