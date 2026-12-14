@@ -26,7 +26,7 @@ SPEC_FIELDS = {"schema", "id", "version", "title", "source", "shape", "sequence"
                "citations", "scoring", "open_questions"}
 SPEC_OPTIONAL = {"follow_on"}
 OBLIGATION_FIELDS = {"id", "text", "kind", "backends", "acceptable", "pass", "fail", "grades"}
-OBLIGATION_OPTIONAL = {"unknown", "blocked", "inapplicable", "grade_notes"}
+OBLIGATION_OPTIONAL = {"unknown", "blocked", "inapplicable", "grade_notes", "unknown_grades", "unknown_grade_notes"}
 MUTANT_FIELDS = {"id", "kind", "text"}
 MUTANT_OPTIONAL = {"targets", "invariant_only", "invariant", "disposition", "requires", "also_acceptable", "open_question"}
 
@@ -158,6 +158,25 @@ def _obligation(spec_id: str, ob: object, defaults: Mapping[str, str], roles: Ma
         else:  # justified zeros
             _rule(g in notes or (g == "G6" and "monitor" in inapplicable), f"{oid}: {g} false without justification")
     _rule(grades["G0"], f"{oid}: G0 (exact provenance) is required for every obligation")
+    # `grades` is the vector of a Pass. An obligation that may end Unknown states the vector of that
+    # outcome too, so the obligation rule compares against the vector of the observed outcome.
+    _rule(("unknown" in acceptable) == ("unknown_grades" in ob),
+          f"{oid}: unknown_grades is required exactly when Unknown is acceptable")
+    if "unknown_grades" in ob:
+        ugrades = _fields(ob["unknown_grades"], set(GRADES), set(), f"{oid}.unknown_grades")
+        unotes = ob.get("unknown_grade_notes", {})
+        _fields(unotes, set(), set(GRADES), f"{oid}.unknown_grade_notes")
+        for g in GRADES:
+            _rule(isinstance(ugrades[g], bool), f"{oid}.unknown_grades.{g} must be a boolean")
+            _rule(grades[g] or not ugrades[g], f"{oid}: Unknown cannot claim {g}, which a Pass does not")
+            dropped = grades[g] and not ugrades[g]
+            _rule((g in unotes) == dropped, f"{oid}: unknown_grade_notes must justify exactly the grades an Unknown loses ({g})")
+            if g in unotes:
+                _text(unotes[g], f"{oid}.unknown_grade_notes.{g}")
+        _rule(ugrades["G0"], f"{oid}: G0 (exact provenance) is required for an Unknown too")
+        _rule(ugrades != grades, f"{oid}: an Unknown must lose at least one grade of a Pass")
+    else:
+        _rule("unknown_grade_notes" not in ob, f"{oid}: unknown_grade_notes without unknown_grades")
     return ob
 
 

@@ -3,22 +3,22 @@
   "schema": "plain2metta-benchmark-index/v1",
   "specs": {
     "O1": {
-      "content_hash": "sha256:08e6b7407a7ba307181f7b84bb1dd068fcb122749863fd23eba7781b54a11185",
+      "content_hash": "sha256:76bee3f483bdfb93dd57c887a5af7d22dcc741aa63006250e811f6bc826bd3b8",
       "path": "O1.json",
       "version": 1
     },
     "O2": {
-      "content_hash": "sha256:075147ca6a495c6bad7708b10cc9ca9f2af43814ad89890345dc1344b6072716",
+      "content_hash": "sha256:5d63663c9a83d7449f4f04558dc686fc9f699e2623825d939adb1a0d556165d6",
       "path": "O2.json",
       "version": 1
     },
     "O3": {
-      "content_hash": "sha256:c45d3d96f567474415835067035d7d0dfe845390a926d23836840c9f04d59fa5",
+      "content_hash": "sha256:abbe2fc13ef866762b62f7e5f5155c82192aa6c649aa259cb9c9768d07052294",
       "path": "O3.json",
       "version": 1
     },
     "O4": {
-      "content_hash": "sha256:d26c861cc93916dbf5f72e14a396c4b4e8f5b6ba248a9f58e8fb46d8d10dbdcd",
+      "content_hash": "sha256:dd23a7141ece473673728a8cf36ff9084b7536aa1fb0d68dc43005f15fc80632",
       "path": "O4.json",
       "version": 1
     }

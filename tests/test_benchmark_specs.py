@@ -271,11 +271,91 @@ class TestScoringOpenQuestionsCitations(SpecCase):
                       lambda d: d["plantings"].update(gold="sealed? no"),
                       lambda d: d["obligations"][0].update(acceptable=["unknown"]),
                       lambda d: d["scoring"].pop("gates"),
-                      lambda d: d.pop("open_questions")]
+                      lambda d: d.pop("open_questions"),
+                      lambda d: d["obligations"][6].pop("unknown_grades"),
+                      lambda d: d["obligations"][0].update(unknown_grades=d["obligations"][0]["grades"],
+                                                           unknown_grade_notes={"G6": "x"})]
             for i, probe in enumerate(probes):
                 d = _spec("O1")
                 probe(d)
                 self.assertFalse(v.is_valid(d), f"{cls.__name__} probe {i}")
+
+
+class TestUnknownOutcomeVectors(SpecCase):
+    """Review 2 finding 1: a Pass-or-Unknown obligation has an expected vector for each outcome."""
+
+    CASES = {("O1", "O1-OB7"): ("1110010", "1110000"), ("O2", "O2-OB5"): ("1111110", "1111100"),
+             ("O3", "O3-OB5"): ("1111000", "1110000")}
+
+    @staticmethod
+    def _vec(g):
+        return "".join("1" if g[f"G{i}"] else "0" for i in range(7))
+
+    @staticmethod
+    def _ob(d, oid):
+        return next(o for o in d["obligations"] if o["id"] == oid)
+
+    def test_every_unknown_acceptable_obligation_has_both_vectors(self):
+        seen = {}
+        for sid in bs.EXPECTED:
+            for ob in _spec(sid)["obligations"]:
+                if "unknown" in ob["acceptable"]:
+                    seen[(sid, ob["id"])] = (self._vec(ob["grades"]), self._vec(ob["unknown_grades"]))
+                else:
+                    self.assertNotIn("unknown_grades", ob)
+        self.assertEqual(seen, self.CASES)
+
+    def test_obligation_rule_names_the_vector_per_outcome(self):
+        for sid in bs.EXPECTED:
+            rule = _spec(sid)["scoring"]["obligation_rule"]
+            self.assertIn("`grades` for Pass, `unknown_grades` for Unknown", rule)
+
+    def test_missing_unknown_vector_rejected(self):
+        self.bad(lambda d: [self._ob(d, "O1-OB7").pop(k) for k in ("unknown_grades", "unknown_grade_notes")])
+
+    def test_unknown_vector_on_pass_only_obligation_rejected(self):
+        def m(d):
+            ob = self._ob(d, "O1-OB8")
+            ob["unknown_grades"] = dict(ob["grades"], G4=False)
+            ob["unknown_grade_notes"] = {"G4": "x"}
+        self.bad(m)
+
+    def test_unknown_claiming_more_than_pass_rejected(self):
+        self.bad(lambda d: self._ob(d, "O1-OB7")["unknown_grades"].update(G3=True))
+
+    def test_unjustified_unknown_zero_rejected(self):
+        self.bad(lambda d: self._ob(d, "O1-OB7")["unknown_grade_notes"].clear())
+
+    def test_unknown_identical_to_pass_rejected(self):
+        def m(d):
+            ob = self._ob(d, "O1-OB7")
+            ob["unknown_grades"]["G5"] = True
+            ob["unknown_grade_notes"].clear()
+        self.bad(m)
+
+    def test_unknown_without_provenance_rejected(self):
+        def m(d):
+            ob = self._ob(d, "O1-OB7")
+            ob["unknown_grades"]["G0"] = False
+            ob["unknown_grade_notes"]["G0"] = "x"
+        self.bad(m)
+
+    def test_unknown_grades_shape_checked(self):
+        self.bad(lambda d: self._ob(d, "O1-OB7")["unknown_grades"].pop("G6"), "malformed")
+
+
+class TestIndexPage(unittest.TestCase):
+    """Review 2 finding 2: the README says what each benchmark tests that the others don't, and the order."""
+
+    def test_readme_has_one_row_per_benchmark_in_build_order(self):
+        text = (SPECS.parent.parent / "docs/design/h1/benchmarks/README.md").read_text(encoding="utf-8")
+        section = text.split("## What each benchmark tests", 1)[1].split("\n## ", 1)[0]
+        rows = [l for l in section.splitlines() if l.startswith("| ") and not l.startswith("| build")]
+        order = sorted(bs.EXPECTED, key=lambda s: bs.EXPECTED[s][1])
+        self.assertEqual([r.split("|")[2].strip().split()[0] for r in rows], order)
+        for r, sid in zip(rows, order):
+            self.assertEqual(r.split("|")[1].strip(), str(bs.EXPECTED[sid][1]))
+            self.assertIn(f"`{_spec(sid)['shape']}`", r)
 
 
 class TestIndex(SpecCase):

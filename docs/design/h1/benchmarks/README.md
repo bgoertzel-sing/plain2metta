@@ -16,6 +16,17 @@ A.4.2 (g) and its exit gate. Base: `main` 74bf64b. Design only: nothing here run
 I1 (B.2) is not in this pack. Its corpus and gold are P5-authored and sealed from the hive, so they
 cannot live in a repository the Interpreter and Skeptic agents read.
 
+## What each benchmark tests that the others don't
+Build in this order (B.7 Sequencing; I1, the interpretation benchmark, is 1 and not in this pack).
+Each benchmark is the only one in the pack that exercises its column-3 concern.
+
+| build | benchmark (`shape`) | what it tests that the others don't | page |
+|---|---|---|---|
+| 2 | O1 (`stateful_saga`) transactional reservation and payment saga | State transitions in a finite model: idempotency keys, duplicate requests, partial failure, compensation, recovery at enumerated crash points, externally visible effects. It has the pack's only liveness obligation (OB7, Unknown without stated fairness) and the only planting classes the paper fixes (a, c, e). First because its finite model gives every backend, TLC and Lean included, a small job. | [O1.md](O1.md) |
+| 3 | O4 (`evidence_under_conflict`) evidence-based policy decision | Reasoning over incomplete, conflicting, differently sourced evidence, where MeTTa is load-bearing: ignorance versus balanced conflict, dependent reports never counted as independent, provenance through aggregation, abstention, non-monotonic retraction. No state machine (TLC inapplicable). Its follow-on runs the O4 machinery on the interpretation hive itself, recorded but not gated. Early on purpose (Section 4). | [O4.md](O4.md) |
+| 4 | O2 (`concurrency_revocation`) concurrent authorization with revocation | Security under concurrency and time: tenant isolation, default deny, non-widening delegation, revocation judged at a declared time, cache staleness, races where unit tests pass but a stale allow gets through. The only benchmark whose out-of-fragment item is a policy conflict left as a hole, where any invented precedence fails the run, and where I1 class d (closed/open world) becomes load-bearing. | [O2.md](O2.md) |
+| 5 | O3 (`temporal_ml_evaluation`) temporal ML evaluation and deployment decision | Data and estimation: leakage-free temporal features, reported splits and data hashes, identical evaluation of competitors, metric direction, uncertainty over a declared independence unit, separate selection and evaluation windows, and a deployment decision gated on a preregistered threshold, where an inconclusive result is an allowed outcome. Scientific performance is never G5 or G6, and TLC is inapplicable. It has the most code mutants (9). | [O3.md](O3.md) |
+
 ## What a manifest records (B.1 rule by rule)
 1. **Finite environment** (rule 1): `environment.finite` must be true. Fixtures and the place where
    pins, seeds and scopes are recorded are named. External services are replaced by recorded traces.
@@ -25,6 +36,10 @@ cannot live in a repository the Interpreter and Skeptic agents read.
    Pass/Unknown). It must contain Pass and has no repeats. An acceptable Unknown must carry its own `unknown` text saying when it applies.
    `grades` is the expected G0-G6 vector. Every false grade needs a `grade_notes` entry (a justified
    zero). The one exception is G6 when `monitor` is declared inapplicable.
+   `grades` is the vector of a Pass. An obligation whose acceptable set includes Unknown also has
+   `unknown_grades`, the vector of that Unknown, which may only drop grades a Pass has, never add
+   one; each dropped grade is justified in `unknown_grade_notes`. A run's obligation is compared with
+   the vector of the outcome it actually reached. Only O1-OB7, O2-OB5 and O3-OB5 accept Unknown.
 3. **Backend ownership** (rule 3): `backend_roles` copies the section's ownership paragraph.
    Each obligation names its owning backends. A role that owns nothing must be listed in
    `inapplicable_backends` (for example TLC in O3 and O4). An obligation may not use an inapplicable backend.
