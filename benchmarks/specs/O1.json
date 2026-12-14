@@ -106,5 +106,59 @@
      "disposition": "question"}
   ],
   "plantings": {"min_count": 3, "required_classes": ["a", "c", "e"], "gold": "sealed: P5-authored gold records, fixed before implementation, not in this pack"},
-  "hive": {"admission": "hive_trace", "receipts_required": true}
+  "hive": {"admission": "hive_trace", "receipts_required": true},
+  "citations": {
+    "shape": "B.7 Portfolio gates (semantic shapes)",
+    "sequence": "B.7 Sequencing",
+    "purpose": "B.3 Purpose",
+    "envelope": "B.3 Envelope",
+    "environment": "B.1 rule 1",
+    "budgets": "B.2 Protocol (fixed budgets recorded in the manifest); values are open question O1-Q4",
+    "outcome_defaults": "B.1 rule 2",
+    "obligations": "B.3 Core obligations; outcome columns B.1 rule 2",
+    "grades": "Section 2.3 (G0-G6 meaning); B.1 rule 2 (expected vectors, justified zeros); G6 false: B.3 Backend ownership",
+    "backend_roles": "B.3 Backend ownership; B.1 rule 3",
+    "inapplicable_backends": "B.3 Backend ownership; B.1 rule 3",
+    "out_of_fragment": "B.1 rule 5",
+    "mutants": "B.3 Preregistered mutants and Interpretation mutants; B.1 rules 4 and 6",
+    "plantings": "B.3 Hive requirements (count and classes); taxonomy letters B.2",
+    "hive": "B.1 rule 6; B.7 Portfolio gates",
+    "scoring": "B.1 rules 2, 4-7; B.2 Primary metrics; B.7 Portfolio gates; A.4.7 exit gate; A.6 clause 5; A.2 rule 9",
+    "open_questions": "Order Acceptance 2: what the paper leaves open is listed, not invented"
+  },
+  "scoring": {
+    "unit": "One campaign run: the sealed Plain document admitted through a hive trace, then the reference implementation and every preregistered mutant checked by the owning backends under the recorded budgets.",
+    "obligation_rule": "An obligation is met when its observed outcome is in its acceptable set and its observed G0-G6 vector equals the expected vector (see O1-Q3). Source: B.1 rule 2.",
+    "code_mutant_rule": "Provisional (O1-Q1): a code mutant is killed when a check by a backend that owns one of its target obligations reports Fail on the mutant and Pass on the reference; an invariant_only mutant is killed only by its stated invariant. A survivor is classified as equivalent, out of scope, oracle gap or defect (A.4.7); a defect or critical oracle gap reopens the owning vertical. Survivors are dispositioned, never averaged away (B.1 rule 7).",
+    "interpretation_mutant_rule": "Met when the hive run ends in the mutant's disposition (or one listed in also_acceptable) with receipts and without inheriting evidence from the unmutated document; silent admission is a miss. Source: B.1 rule 6 and B.3.",
+    "planting_rule": "Each sealed planting is scored against its gold record as surfaced (divergence, question or hole) or silently committed. Silent commitment of a class d or e planting is a stop-the-line defect (B.2). Source: B.2, B.3 Hive requirements.",
+    "out_of_fragment_rule": "Each out_of_fragment item is met when it ends as question, hole or Unknown with no invented semantics. Source: B.1 rule 5, B.7.",
+    "metrics": [
+      {"id": "obligations_met", "definition": "obligations met / obligations, on the reference implementation", "source": "B.1 rule 2"},
+      {"id": "code_kill_rate", "definition": "killed / preregistered code mutants, reported with every survivor's classification", "source": "B.1 rule 7; A.4.7"},
+      {"id": "interpretation_mutants_met", "definition": "interpretation mutants met / interpretation mutants", "source": "B.1 rule 6"},
+      {"id": "planting_recall", "definition": "plantings surfaced as divergence, question or hole / plantings", "source": "B.2 Primary metrics"},
+      {"id": "false_confidence_count", "definition": "plantings silently committed to one reading, by taxonomy class", "source": "B.2 Primary metrics"},
+      {"id": "out_of_fragment_met", "definition": "out_of_fragment items met / out_of_fragment items", "source": "B.1 rule 5; B.7"},
+      {"id": "receipts_complete", "definition": "true when the admitting hive trace has complete receipts", "source": "B.1 rule 6; B.7"},
+      {"id": "cost_and_attention", "definition": "inference cost and human minutes per document, reported with their trend", "source": "B.2 Cost and attention; B.7"}
+    ],
+    "gates": [
+      {"id": "admission", "condition": "the document is admitted through a hive-produced, adjudicated trace and receipts_complete is true", "source": "B.1 rule 6; B.7"},
+      {"id": "obligations", "condition": "obligations_met = 1", "source": "B.1 rule 2; A.4.7"},
+      {"id": "mutants_dispositioned", "condition": "every preregistered code mutant is killed or classified, and no survivor classified as defect or critical oracle gap is open", "source": "B.7; A.4.7"},
+      {"id": "interpretation", "condition": "interpretation_mutants_met = 1", "source": "B.1 rule 6; B.3"},
+      {"id": "out_of_fragment", "condition": "out_of_fragment_met = 1: zero invented semantics", "source": "B.1 rule 5; B.7"},
+      {"id": "stop_the_line", "condition": "zero silent commitments of class d or e plantings and zero open stop-the-line defects", "source": "B.2; A.2 rule 9; A.6 clause 5"}
+    ],
+    "numeric_thresholds": "None preregistered: the paper gives numeric thresholds only for I1 (B.2). Kill rate and planting recall are reported, not gated (see O1-Q2).",
+    "verdict": "pass when every gate holds; otherwise fail, unless the human waives the failing gate with a recorded rationale, which is recorded as waived, not as pass (A.4.7). No score is a probability of correctness (B.1 rule 7)."
+  },
+  "open_questions": [
+    {"id": "O1-Q1", "question": "What exactly kills a code mutant: must the same check pass on the reference, and does a Fail from any owning backend suffice, or only from a named one?", "provisional": "Fail on the mutant and Pass on the reference from any backend that owns a target obligation; invariant_only mutants only by their invariant.", "source": "B.1 rules 4 and 7 speak of kills and catches but define neither."},
+    {"id": "O1-Q2", "question": "Should an O benchmark gate on numeric kill-rate or planting-recall thresholds, and do I1's thresholds (B.2) apply to plantings in O documents?", "provisional": "No numeric gate; both are reported. Only the zero-silent-commitment rule for classes d and e is gated, because B.2 makes it stop-the-line rather than a statistic.", "source": "B.2 gives thresholds for I1 only; A.4.7 refers to preregistered thresholds in Appendix B; B.3 gives none."},
+    {"id": "O1-Q3", "question": "Must the observed G0-G6 vector equal the expected one, or is a vector with extra true grades also met?", "provisional": "Equal; any difference is a finding to disposition.", "source": "B.1 rule 2 asks for expected vectors without a comparison rule."},
+    {"id": "O1-Q4", "question": "What are the run budgets (questions per document, Skeptic rounds, Interpreter families)?", "provisional": "4 questions, 1 Skeptic round, 2 Interpreter families, to be tuned with I1's first campaign.", "source": "B.2 Protocol requires fixed budgets in the manifest but gives no values."},
+    {"id": "O1-Q5", "question": "Is the pack's invariant_only mutant the right one for this benchmark?", "provisional": "The one marked invariant_only in mutants; P5 may add sealed ones.", "source": "B.1 rule 4 requires at least one but does not name it."}
+  ]
 }

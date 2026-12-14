@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "plain2metta-benchmark-spec/v1",
+  "$id": "https://github.com/bgoertzel-sing/plain2metta/benchmarks/specs/schema.json",
   "title": "Plain2Metta operational benchmark specification (O1-O4), v1",
   "description": "Descriptive schema. The authoritative parser is src/specatom_hs/benchmark_spec.py (validate_spec), which also enforces the cross-field rules of Appendix B.1 that JSON Schema cannot express; tests/test_benchmark_specs.py keeps the two field sets equal.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "id", "version", "title", "source", "shape", "sequence", "purpose", "envelope", "environment", "budgets", "outcome_defaults", "obligations", "backend_roles", "inapplicable_backends", "out_of_fragment", "mutants", "plantings", "hive"],
+  "required": ["schema", "id", "version", "title", "source", "shape", "sequence", "purpose", "envelope", "environment", "budgets", "outcome_defaults", "obligations", "backend_roles", "inapplicable_backends", "out_of_fragment", "mutants", "plantings", "hive", "citations", "scoring", "open_questions"],
   "properties": {
     "schema": {"const": "plain2metta-benchmark-spec/v1"},
     "id": {"enum": ["O1", "O2", "O3", "O4"]},
@@ -19,7 +19,7 @@
     "envelope": {"type": "object", "additionalProperties": false, "required": ["summary", "must_fix"],
                  "properties": {"summary": {"type": "string"}, "must_fix": {"type": "array", "minItems": 1, "items": {"type": "string"}}}},
     "environment": {"type": "object", "additionalProperties": false, "required": ["finite", "fixtures", "external_services", "pins"],
-                    "properties": {"finite": {"const": true}, "fixtures": {"type": "array", "minItems": 1}, "external_services": {"type": "string"}, "pins": {"type": "string"}}},
+                    "properties": {"finite": {"const": true}, "fixtures": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}, "external_services": {"type": "string"}, "pins": {"type": "string"}}},
     "budgets": {"type": "object", "additionalProperties": false, "required": ["max_questions", "skeptic_rounds", "interpreter_families"],
                 "properties": {"max_questions": {"type": "integer", "minimum": 1}, "skeptic_rounds": {"type": "integer", "minimum": 1}, "interpreter_families": {"type": "integer", "minimum": 2}}},
     "outcome_defaults": {"type": "object", "additionalProperties": false,
@@ -35,10 +35,22 @@
     "plantings": {"type": "object", "additionalProperties": false, "required": ["min_count", "required_classes", "gold"],
                   "properties": {"min_count": {"type": "integer", "minimum": 2, "maximum": 6},
                                  "required_classes": {"type": "array", "uniqueItems": true, "items": {"enum": ["a", "b", "c", "d", "e", "f", "g", "h"]}},
-                                 "gold": {"type": "string", "pattern": "^sealed"}}},
+                                 "gold": {"const": "sealed: P5-authored gold records, fixed before implementation, not in this pack"}}},
     "hive": {"type": "object", "additionalProperties": false, "required": ["admission", "receipts_required"],
              "properties": {"admission": {"const": "hive_trace"}, "receipts_required": {"const": true}}},
-    "follow_on": {"type": "string"}
+    "follow_on": {"type": "string"},
+    "citations": {"type": "object", "description": "paper section for every element: each top-level field except schema, id, version, title, source and citations, plus grades",
+                  "additionalProperties": {"$ref": "#/$defs/text"}, "required": ["grades", "scoring", "open_questions", "obligations", "mutants", "plantings"]},
+    "scoring": {"type": "object", "additionalProperties": false,
+                "required": ["unit", "obligation_rule", "code_mutant_rule", "interpretation_mutant_rule", "planting_rule", "out_of_fragment_rule", "metrics", "gates", "numeric_thresholds", "verdict"],
+                "properties": {"unit": {"$ref": "#/$defs/text"}, "obligation_rule": {"$ref": "#/$defs/text"}, "code_mutant_rule": {"$ref": "#/$defs/text"},
+                               "interpretation_mutant_rule": {"$ref": "#/$defs/text"}, "planting_rule": {"$ref": "#/$defs/text"},
+                               "out_of_fragment_rule": {"$ref": "#/$defs/text"}, "numeric_thresholds": {"$ref": "#/$defs/text"}, "verdict": {"$ref": "#/$defs/text"},
+                               "metrics": {"type": "array", "minItems": 1, "items": {"allOf": [{"$ref": "#/$defs/sourced"}, {"required": ["definition"]}]}},
+                               "gates": {"type": "array", "minItems": 1, "items": {"allOf": [{"$ref": "#/$defs/sourced"}, {"required": ["condition"]}]}}}},
+    "open_questions": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["id", "question", "provisional", "source"],
+                       "properties": {"id": {"type": "string", "pattern": "^O[1-4]-Q[0-9]+$"}, "question": {"$ref": "#/$defs/text"},
+                                      "provisional": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/text"}}}}
   },
   "$defs": {
     "backend": {"enum": ["tlc", "hypothesis", "z3", "lean", "metta", "python", "reference", "monitor"]},
@@ -48,7 +60,7 @@
                    "properties": {"id": {"type": "string", "pattern": "^O[1-4]-OB[0-9]+$"}, "text": {"type": "string"},
                                   "kind": {"enum": ["safety", "liveness", "query", "provenance", "method", "decision"]},
                                   "backends": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/backend"}},
-                                  "acceptable": {"type": "array", "minItems": 1, "items": {"enum": ["pass", "unknown"]}},
+                                  "acceptable": {"type": "array", "minItems": 1, "uniqueItems": true, "contains": {"const": "pass"}, "items": {"enum": ["pass", "unknown"]}},
                                   "pass": {"type": "string"}, "fail": {"type": "string"}, "unknown": {"type": "string"},
                                   "blocked": {"type": "string"}, "inapplicable": {"type": "string"},
                                   "grades": {"$ref": "#/$defs/grades"},
@@ -57,6 +69,11 @@
                "properties": {"id": {"type": "string", "pattern": "^O[1-4]-(M|IM)[0-9]+$"}, "kind": {"enum": ["code", "interpretation"]}, "text": {"type": "string"},
                               "targets": {"type": "array", "items": {"type": "string"}}, "invariant_only": {"type": "boolean"}, "invariant": {"type": "string"},
                               "disposition": {"enum": ["divergence", "question", "hole"]}, "requires": {"type": "string"},
-                              "also_acceptable": {"type": "array", "items": {"enum": ["divergence", "question", "hole"]}}}}
+                              "also_acceptable": {"type": "array", "uniqueItems": true, "items": {"enum": ["divergence", "question", "hole"]}},
+                              "open_question": {"type": "string", "pattern": "^O[1-4]-Q[0-9]+$"}}},
+    "text": {"type": "string", "minLength": 1},
+    "sourced": {"type": "object", "additionalProperties": false, "required": ["id", "source"],
+                "properties": {"id": {"type": "string"}, "source": {"type": "string", "minLength": 1},
+                               "definition": {"type": "string"}, "condition": {"type": "string"}}}
   }
 }

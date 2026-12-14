@@ -22,12 +22,13 @@ DEFAULT_DIR = Path(__file__).resolve().parents[2] / "benchmarks" / "specs"
 
 SPEC_FIELDS = {"schema", "id", "version", "title", "source", "shape", "sequence", "purpose", "envelope",
                "environment", "budgets", "outcome_defaults", "obligations", "backend_roles",
-               "inapplicable_backends", "out_of_fragment", "mutants", "plantings", "hive"}
+               "inapplicable_backends", "out_of_fragment", "mutants", "plantings", "hive",
+               "citations", "scoring", "open_questions"}
 SPEC_OPTIONAL = {"follow_on"}
 OBLIGATION_FIELDS = {"id", "text", "kind", "backends", "acceptable", "pass", "fail", "grades"}
 OBLIGATION_OPTIONAL = {"unknown", "blocked", "inapplicable", "grade_notes"}
 MUTANT_FIELDS = {"id", "kind", "text"}
-MUTANT_OPTIONAL = {"targets", "invariant_only", "invariant", "disposition", "requires", "also_acceptable"}
+MUTANT_OPTIONAL = {"targets", "invariant_only", "invariant", "disposition", "requires", "also_acceptable", "open_question"}
 
 BACKENDS = {"tlc", "hypothesis", "z3", "lean", "metta", "python", "reference", "monitor"}
 OUTCOMES = ("pass", "fail", "unknown", "blocked", "inapplicable")
@@ -41,6 +42,13 @@ EXPECTED = {"O1": ("B.3", 2, 8), "O4": ("B.6", 3, 8), "O2": ("B.4", 4, 8), "O3":
 REQUIRED_PLANTING_CLASSES = {"O1": {"a", "c", "e"}}  # B.3: one grounding, one temporal, one policy-default
 GRADE_BACKENDS = {"G3": {"python", "metta", "hypothesis", "reference"}, "G4": {"hypothesis", "tlc", "z3"},
                   "G5": {"tlc", "z3", "lean"}, "G6": {"monitor"}}
+GOLD_SEALED = "sealed: P5-authored gold records, fixed before implementation, not in this pack"
+UNCITED = {"schema", "id", "version", "title", "source", "citations"}  # source is the section itself
+SCORING_TEXT = {"unit", "obligation_rule", "code_mutant_rule", "interpretation_mutant_rule", "planting_rule",
+                "out_of_fragment_rule", "numeric_thresholds", "verdict"}
+REQUIRED_GATES = {"admission", "obligations", "mutants_dispositioned", "interpretation", "out_of_fragment", "stop_the_line"}
+REQUIRED_METRICS = {"obligations_met", "code_kill_rate", "interpretation_mutants_met", "planting_recall",
+                    "false_confidence_count", "out_of_fragment_met", "receipts_complete", "cost_and_attention"}
 FORBIDDEN_KEYS = {"gold_readings", "gold_questions", "gold_record", "gold_records", "planted_items", "answers"}
 
 
@@ -129,6 +137,7 @@ def _obligation(spec_id: str, ob: object, defaults: Mapping[str, str], roles: Ma
     acceptable = _list(ob["acceptable"], f"{oid}.acceptable")
     for o in acceptable:
         _rule(o in ("pass", "unknown"), f"{oid}: acceptable outcome {o!r} must be pass or unknown")
+    _rule("pass" in acceptable and len(set(acceptable)) == len(acceptable), f"{oid}: acceptable must contain pass, without repeats")
     for o in OUTCOMES:  # B.1 rule 2: every outcome tabulated in advance
         _text(ob.get(o, defaults.get(o)), f"{oid}.{o}")
     _rule(("unknown" not in acceptable) or ("unknown" in ob), f"{oid}: an acceptable Unknown needs its own justification")
@@ -161,7 +170,7 @@ def _mutant(spec_id: str, m: object, obligations: set[str]) -> Mapping[str, Any]
         targets = _list(m.get("targets"), f"{mid}.targets")
         for t in targets:
             _rule(t in obligations, f"{mid}: target {t!r} is not an obligation of {spec_id}")
-        _rule(not {"disposition", "also_acceptable"} & set(m), f"{mid}: code mutants have no disposition")
+        _rule(not {"disposition", "also_acceptable", "open_question"} & set(m), f"{mid}: code mutants have no disposition")
         if m.get("invariant_only", False) is not False:
             _rule(m["invariant_only"] is True, f"{mid}.invariant_only must be a boolean")
             _text(m.get("invariant"), f"{mid}.invariant")
@@ -173,11 +182,52 @@ def _mutant(spec_id: str, m: object, obligations: set[str]) -> Mapping[str, Any]
         for d in m.get("also_acceptable", []):
             _rule(d in DISPOSITIONS and d != m["disposition"], f"{mid}: bad also_acceptable {d!r}")
         _rule(not {"targets", "invariant_only", "invariant"} & set(m), f"{mid}: interpretation mutants target readings, not obligations")
+        also = _list(m.get("also_acceptable", []), f"{mid}.also_acceptable", 0)
+        _rule(len(set(also)) == len(also), f"{mid}: repeated also_acceptable")
+        _rule(("open_question" in m) <= bool(also), f"{mid}: open_question is for a disposition the paper leaves open (needs also_acceptable)")
     else:
         _fail("rule", f"{mid}: kind must be code or interpretation")
     if "requires" in m:
         _text(m["requires"], f"{mid}.requires")
     return m
+
+
+def _open_questions(sid: str, value: object) -> set[str]:
+    """Order Acceptance 2: what the paper leaves open is listed with the pack's provisional answer."""
+    ids: set[str] = set()
+    for q in _list(value, f"{sid}.open_questions"):
+        q = _fields(q, {"id", "question", "provisional", "source"}, set(), f"{sid} open question")
+        qid = _text(q["id"], "open question id")
+        _rule(re.fullmatch(rf"{sid}-Q\d+", qid) is not None, f"{qid}: open question id must be {sid}-Q<n>")
+        _rule(qid not in ids, f"{sid}: duplicate open question {qid}")
+        ids.add(qid)
+        for key in ("question", "provisional", "source"):
+            _text(q[key], f"{qid}.{key}")
+    return ids
+
+
+def _citations(sid: str, d: Mapping[str, Any]) -> None:
+    """Every element of the manifest names the paper section it comes from."""
+    c = d["citations"]
+    _fields(c, (set(d) - UNCITED) | {"grades"}, set(), f"{sid}.citations")
+    for key, value in c.items():
+        _text(value, f"{sid}.citations.{key}")
+
+
+def _scoring(sid: str, value: object) -> None:
+    """How a run is scored: per-element rules, reported metrics, benchmark gates and the verdict."""
+    s = _fields(value, SCORING_TEXT | {"metrics", "gates"}, set(), f"{sid}.scoring")
+    for key in sorted(SCORING_TEXT):
+        _text(s[key], f"{sid}.scoring.{key}")
+    for name, required, body in (("metrics", REQUIRED_METRICS, "definition"), ("gates", REQUIRED_GATES, "condition")):
+        ids = []
+        for item in _list(s[name], f"{sid}.scoring.{name}"):
+            item = _fields(item, {"id", body, "source"}, set(), f"{sid}.scoring.{name} item")
+            ids.append(_text(item["id"], f"{sid}.scoring.{name} id"))
+            _text(item[body], f"{sid}.scoring.{name}.{item['id']}.{body}")
+            _text(item["source"], f"{sid}.scoring.{name}.{item['id']}.source")
+        _rule(len(set(ids)) == len(ids), f"{sid}.scoring.{name}: repeated id")
+        _rule(set(ids) == required, f"{sid}.scoring.{name} must be exactly {sorted(required)}")
 
 
 def validate_spec(document: object) -> Mapping[str, Any]:
@@ -204,7 +254,8 @@ def validate_spec(document: object) -> Mapping[str, Any]:
         _text(item, f"{sid}.envelope.must_fix[{i}]")
     e = _fields(d["environment"], {"finite", "fixtures", "external_services", "pins"}, set(), f"{sid}.environment")
     _rule(e["finite"] is True, f"{sid}: B.1 rule 1 requires a finite or fixture-bounded environment")
-    _list(e["fixtures"], f"{sid}.environment.fixtures")
+    for i, item in enumerate(_list(e["fixtures"], f"{sid}.environment.fixtures")):
+        _text(item, f"{sid}.environment.fixtures[{i}]")
     _text(e["external_services"], f"{sid}.environment.external_services")
     _text(e["pins"], f"{sid}.environment.pins")
     b = _fields(d["budgets"], {"max_questions", "skeptic_rounds", "interpreter_families"}, set(), f"{sid}.budgets")
@@ -259,11 +310,17 @@ def validate_spec(document: object) -> Mapping[str, Any]:
           f"{sid}: required_classes must be distinct I1 taxonomy letters a-h")
     _rule(len(classes) <= p["min_count"], f"{sid}: more required classes than plantings")
     _rule(REQUIRED_PLANTING_CLASSES.get(sid, set()) <= set(classes), f"{sid}: {section} requires classes {sorted(REQUIRED_PLANTING_CLASSES.get(sid, ()))}")
-    _rule(isinstance(p["gold"], str) and p["gold"].startswith("sealed"), f"{sid}: gold must be declared sealed")
+    _rule(p["gold"] == GOLD_SEALED, f"{sid}: gold must be exactly {GOLD_SEALED!r}: gold records stay sealed outside the pack")
     h = _fields(d["hive"], {"admission", "receipts_required"}, set(), f"{sid}.hive")
     _rule(h["admission"] == "hive_trace" and h["receipts_required"] is True, f"{sid}: B.1 rule 6 hive admission with receipts")
     if "follow_on" in d:
         _text(d["follow_on"], f"{sid}.follow_on")
+    questions = _open_questions(sid, d["open_questions"])
+    for m in d["mutants"]:
+        if "open_question" in m:
+            _rule(m["open_question"] in questions, f"{m['id']}: open_question {m['open_question']!r} is not listed")
+    _citations(sid, d)
+    _scoring(sid, d["scoring"])
     _scan_forbidden(d, sid)
     return d
 

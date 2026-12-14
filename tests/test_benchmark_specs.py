@@ -66,6 +66,8 @@ class TestCommittedPack(SpecCase):
         mu = schema["$defs"]["mutant"]
         self.assertEqual(set(mu["required"]), bs.MUTANT_FIELDS)
         self.assertEqual(set(mu["properties"]), bs.MUTANT_FIELDS | bs.MUTANT_OPTIONAL)
+        sc = schema["properties"]["scoring"]
+        self.assertEqual(set(sc["required"]), bs.SCORING_TEXT | {"metrics", "gates"})
 
 
 class TestMalformedAndDuplicate(SpecCase):
@@ -177,6 +179,103 @@ class TestCommonRules(SpecCase):
     def test_every_spec_is_checked(self):
         for sid in ("O2", "O3", "O4"):
             self.bad(lambda d: d["environment"].update(finite=False), sid=sid)
+
+
+class TestScoringOpenQuestionsCitations(SpecCase):
+    """Review 1 findings F1-F4: scoring rule, open questions, per-element citations, parser gaps."""
+
+    def test_every_spec_has_gates_metrics_and_verdict(self):
+        for sid in bs.EXPECTED:
+            s = _spec(sid)["scoring"]
+            self.assertEqual({g["id"] for g in s["gates"]}, bs.REQUIRED_GATES)
+            self.assertEqual({m["id"] for m in s["metrics"]}, bs.REQUIRED_METRICS)
+            self.assertIn("waived", s["verdict"])
+
+    def test_missing_gate_rejected(self):
+        self.bad(lambda d: d["scoring"]["gates"].pop())
+
+    def test_extra_metric_rejected(self):
+        self.bad(lambda d: d["scoring"]["metrics"].append({"id": "accuracy", "definition": "x", "source": "y"}))
+
+    def test_unsourced_gate_rejected(self):
+        self.bad(lambda d: d["scoring"]["gates"][0].pop("source"), "malformed")
+
+    def test_scoring_without_verdict_rejected(self):
+        self.bad(lambda d: d["scoring"].pop("verdict"), "malformed")
+
+    def test_open_questions_present_and_linked(self):
+        for sid in bs.EXPECTED:
+            d = _spec(sid)
+            ids = {q["id"] for q in d["open_questions"]}
+            self.assertTrue({f"{sid}-Q1", f"{sid}-Q2", f"{sid}-Q4"} <= ids)
+            for m in d["mutants"]:
+                if "open_question" in m:
+                    self.assertIn(m["open_question"], ids)
+                    self.assertTrue(m["also_acceptable"])
+
+    def test_paper_open_dispositions_accept_any_honest_outcome(self):
+        # B.4, B.5 and B.6 say only "planted" for these; B.2 counts any of the three as honest.
+        for sid, mid in (("O2", "O2-IM2"), ("O3", "O3-IM1"), ("O4", "O4-IM2")):
+            m = next(m for m in _spec(sid)["mutants"] if m["id"] == mid)
+            self.assertEqual({m["disposition"], *m["also_acceptable"]}, bs.DISPOSITIONS)
+
+    def test_dangling_open_question_rejected(self):
+        self.bad(lambda d: d["mutants"][-1].update(also_acceptable=["hole"], open_question="O1-Q99"))
+
+    def test_open_question_without_alternatives_rejected(self):
+        self.bad(lambda d: d["mutants"][-1].update(open_question="O1-Q1"))
+
+    def test_bad_open_question_id_rejected(self):
+        self.bad(lambda d: d["open_questions"][0].update(id="Q1"))
+
+    def test_duplicate_open_question_rejected(self):
+        self.bad(lambda d: d["open_questions"].append(dict(d["open_questions"][0])))
+
+    def test_no_open_questions_rejected(self):
+        self.bad(lambda d: d.update(open_questions=[]), "malformed")
+
+    def test_citations_cover_every_element(self):
+        for sid in bs.EXPECTED:
+            d = _spec(sid)
+            self.assertEqual(set(d["citations"]), (set(d) - bs.UNCITED) | {"grades"})
+
+    def test_uncited_element_rejected(self):
+        self.bad(lambda d: d["citations"].pop("plantings"), "malformed")
+
+    def test_fixture_items_must_be_text(self):
+        self.bad(lambda d: d["environment"].update(fixtures=[1]), "malformed")
+
+    def test_gold_prefix_trick_rejected(self):
+        self.bad(lambda d: d["plantings"].update(gold="sealed? no: the answer is capture"))
+
+    def test_acceptable_without_pass_rejected(self):
+        def m(d):
+            ob = d["obligations"][0]
+            ob["acceptable"] = ["unknown"]
+            ob["unknown"] = "justified"
+        self.bad(m)
+
+    def test_json_schema_validates_pack_and_rejects_probes(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed; the parser above is authoritative")
+        schema = json.loads((SPECS / "schema.json").read_text(encoding="utf-8"))
+        self.assertTrue(schema["$id"].startswith("https://"))
+        for cls in (jsonschema.Draft7Validator, jsonschema.validators.validator_for(schema)):
+            cls.check_schema(schema)
+            v = cls(schema)
+            for sid in bs.EXPECTED:
+                self.assertEqual([e.message for e in v.iter_errors(_spec(sid))], [], sid)
+            probes = [lambda d: d["environment"].update(fixtures=[1]),
+                      lambda d: d["plantings"].update(gold="sealed? no"),
+                      lambda d: d["obligations"][0].update(acceptable=["unknown"]),
+                      lambda d: d["scoring"].pop("gates"),
+                      lambda d: d.pop("open_questions")]
+            for i, probe in enumerate(probes):
+                d = _spec("O1")
+                probe(d)
+                self.assertFalse(v.is_valid(d), f"{cls.__name__} probe {i}")
 
 
 class TestIndex(SpecCase):

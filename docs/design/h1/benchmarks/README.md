@@ -5,9 +5,9 @@ A.4.2 (g) and its exit gate. Base: `main` 74bf64b. Design only: nothing here run
 
 | file | what it is |
 |---|---|
-| `O1.md` ... `O4.md` | one page per benchmark: obligation table, backend ownership, mutants, plantings, pack decisions |
+| `O1.md` ... `O4.md` | one page per benchmark: obligation table, backend ownership, mutants, plantings, scoring, open questions, per-section sources |
 | `benchmarks/specs/O<n>.json` | the machine-readable manifest (`plain2metta-benchmark-spec/v1`) |
-| `benchmarks/specs/schema.json` | descriptive JSON Schema; field sets are kept equal to the parser's by a test |
+| `benchmarks/specs/schema.json` | JSON Schema (absolute `$id`); a test validates every manifest with it when `jsonschema` is installed and keeps its field sets equal to the parser's |
 | `benchmarks/specs/INDEX.json` | pack index: version and canonical content hash of each manifest |
 | `src/specatom_hs/benchmark_spec.py` | the validating parser (`validate_spec`, `load_pack`); stdlib only |
 | `scripts/build_benchmark_index.py` | rebuilds INDEX.json; refuses if any manifest fails validation |
@@ -22,7 +22,7 @@ cannot live in a repository the Interpreter and Skeptic agents read.
 2. **Obligations tabulated in advance** (rule 2): every obligation has Pass and Fail text. Unknown,
    Blocked and inapplicable text comes from the obligation or from `outcome_defaults`, and the parser
    requires all five. `acceptable` lists the outcomes that count as meeting the obligation (Pass, or
-   Pass/Unknown). An acceptable Unknown must carry its own `unknown` text saying when it applies.
+   Pass/Unknown). It must contain Pass and has no repeats. An acceptable Unknown must carry its own `unknown` text saying when it applies.
    `grades` is the expected G0-G6 vector. Every false grade needs a `grade_notes` entry (a justified
    zero). The one exception is G6 when `monitor` is declared inapplicable.
 3. **Backend ownership** (rule 3): `backend_roles` copies the section's ownership paragraph.
@@ -40,24 +40,51 @@ cannot live in a repository the Interpreter and Skeptic agents read.
    be `question`, `hole` or `unknown`.
 6. **Hive admission** (rule 6): `hive.admission = hive_trace` with receipts, and at least two
    interpretation mutants, each with a required `disposition` (divergence, question or hole).
-7. **Scores are diagnostics** (rule 7): the manifests contain no thresholds that turn kill rates
-   into probabilities. I1's thresholds belong to I1.
+7. **Scores are diagnostics** (rule 7): kill rates, planting recall and threshold passes are reported as
+   evidence about a finite preregistered corpus, never as a probability of correctness, and every
+   surviving mutant is classified, not averaged away. This does not mean "no pass/fail": each manifest
+   has a `scoring` block (next section).
 
 Plantings: `plantings` gives the count and taxonomy classes (I1 letters a-h) that the sealed
 document must contain. It holds no gold records. The parser rejects gold-like keys
-(`gold_readings`, `gold_questions`, `planted_items`, `answers`, ...) and requires `gold` to say it is sealed.
+(`gold_readings`, `gold_questions`, `planted_items`, `answers`, ...) and requires `gold` to be exactly the sealed
+declaration, so it cannot carry a gold answer behind a "sealed" prefix.
 
-## Pack decisions (open to review; the order left these to me)
-- **Budgets**: 4 questions, 1 Skeptic round and 2 Interpreter families per document, for all four.
-  This is a v1 proposal to be tuned with I1's first campaign. The parser only enforces
-  questions >= 1, Skeptic >= 1 (marginal recall must be measurable) and families >= 2 (a fork needs two).
-- **Plantings for O2-O4**: B.3 fixes O1 (>= 3: grounding a, temporal c, policy-default e). For the
-  others the paper names only the interpretation mutants, so I required two classes taken from them:
-  O2 {c, d}, O3 {e, g}, O4 {d, e}.
-- **Invariant-only mutants**: O1-M1 (key recorded after effect), O2-M6 (current policy version
-  logged), O3-M1 (normalization fit on all data), O4-M3 (declared dependence ignored). In each case
-  naive tests pass and only a crash, change or lineage invariant tells the mutant apart.
-- **Sequence** is B.7's order with I1 = 1: O1 = 2, O4 = 3, O2 = 4, O3 = 5. The parser enforces it.
+## How a run is scored (`scoring`)
+Every manifest states how one campaign run is scored, citing the paper for each part:
+- **Per element**: when an obligation is met (outcome in `acceptable` and the expected G-vector), when a
+  code mutant is killed or survives (survivors classified as equivalent, out of scope, oracle gap or
+  defect, A.4.7), when an interpretation mutant, a planting and an out-of-fragment item are met.
+- **Metrics** (reported): obligations met, code kill rate, interpretation mutants met, planting recall,
+  false-confidence count by class, out-of-fragment met, receipts complete, cost and attention (B.1 rule 7,
+  B.2, B.7).
+- **Gates** (the benchmark passes when all hold): hive admission with complete receipts; every
+  obligation met; every preregistered mutant dispositioned with no open defect; every interpretation
+  mutant met; every out-of-fragment item met, with zero invented semantics; zero silent commitments of
+  class d or e and zero open stop-the-line defects (B.1 rules 2, 5 and 6, B.2, B.7, A.4.7, A.6 clause 5,
+  A.2 rule 9).
+- **Verdict**: pass, fail, or waived by the human with a recorded rationale (A.4.7). The paper
+  preregisters no numeric thresholds for O1-O4 (only for I1), so none are gated. That is open question
+  Q2 in every manifest.
+
+The parser requires exactly these gates and metrics, each with a non-empty source.
+
+## Open questions and citations
+Where the paper leaves something open, the manifest lists it in `open_questions` with the value the
+pack uses until a human answers. Earlier these were "pack decisions" baked into the manifests.
+Common to all four: Q1 the exact kill condition, Q2 numeric thresholds and whether I1's apply,
+Q3 exact or at-least G-vector match, Q4 budgets (provisional 4 questions, 1 Skeptic round, 2
+Interpreter families), Q5 the choice of invariant-only mutant (O1-M1, O2-M6, O3-M1, O4-M3).
+O2-O4 add Q6, the planting count and classes (provisional O2 {c, d}, O3 {e, g}, O4 {d, e}; B.3 fixes
+O1's), and Q7, the disposition of the interpretation mutant the paper only calls "planted" (O2-IM2,
+O3-IM1, O4-IM2). Those three mutants accept any honest disposition (question, divergence or hole) and
+link their question through `open_question`.
+
+`citations` names the paper section for every element of the manifest (each top-level field and
+`grades`). The parser rejects a manifest with an element that has no citation. Each page repeats these
+sources under its headings.
+
+The **sequence** is B.7's order with I1 = 1: O1 = 2, O4 = 3, O2 = 4, O3 = 5. The parser enforces it.
 
 ## Changing a manifest
 Changes need human approval, as for the rest of the H1 pack. Edit the manifest, bump its `version`, then run
