@@ -18,7 +18,7 @@ PROFILE_REF = "src/specatom_hs/evaluation_profiles.json@5ce102c"
 OUT = ROOT / "tests" / "fixtures" / "interpretation_trace" / "legacy"
 SOURCES = {"greeting-trace-v1": "01_greeting", "task-validation-owner-v1": "02_task_list",
            "forecast-split-horizon-baseline-v1": "03_forecast"}
-# H1.2 re-judgement (docs/design/h1/h1-2-policy.md s5). requirement id -> (move class, sink, reading
+# H1.2 re-judgement (docs/design/h1/h1-2-policy.md s3). requirement id -> (move class, sink, reading
 # without "assertions", question for human_answer sinks or None). term_grounding moves cite the
 # definition clause of their ledger term (never their own span); readings follow it.READING_SHAPES.
 CLASSIFY = {

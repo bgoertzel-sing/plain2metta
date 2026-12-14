@@ -81,11 +81,14 @@ the move is gone, the receipt disagrees with the move, or the policy differs.
 - **Phrasing** (`question`): exactly one '?', at the end; names its clause id; at most 240 characters;
   at least 2 distinct alternatives. Anything else raises `bad_phrasing`.
 - **Budget** (`dispatch`): questions are sorted by `(rank, question_id)` and the first `budget` are dispatched.
+  The budget is `policy.question_budget` (v1: 5) when a policy is passed. A larger explicit budget raises `over_budget` (H1.2b finding 5).
   The rest become holes with `hole_kind: over_budget`, never silent commitments. Every question gets a
   `plain2metta-question-receipt/v1` receipt carrying status, position, budget and trace_ref.
 - **Intake** (`intake`): if the answer's trace_ref differs from the current trace, the result is `stale`,
   nothing is applied and the question must be re-asked. A choice outside the offered alternatives raises `bad_answer`.
-  An answer to an open question is `accepted`.
+  An answer to an open question is `accepted`. An answer to an unknown question id is `unknown`. A second answer to an
+  already-answered id (`answered=`) is `duplicate`. Stale, unknown and duplicate are all statuses, never exceptions, and
+  each applies nothing (H1.2b finding 7).
 - **Late answers**: an answer to a question that already became an over-budget hole is
   `late_reopened`. The hole and every transitive dependent (`depends_on`) are listed as `invalidated`.
 
