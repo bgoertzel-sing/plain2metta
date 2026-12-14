@@ -39,6 +39,19 @@ now cites the `:Task:` definition. GREET-1 and FORECAST-2 are `policy_default`/h
 states the greeting or the horizon). TASK-1 keeps a `hole_declaration` for "which task list". Moves
 and judgements are in `scripts/build_legacy_traces.py` (`CLASSIFY`, `HOLES`).
 
+**Per-item justification (H1.2b finding 4).** H1.1 is `acecad1` and H1.2 is `667e25d`. Each line applies the criterion above to the source line:
+| id | H1.1 | H1.2 | why |
+|---|---|---|---|
+| GREET-1 | policy_default/human_answer | unchanged | the greeting text is never stated |
+| GREET-2 | scope_resolution/source_evidence | term_grounding/source_evidence | "request trace identifier" is fixed by `:Greeting: is a text response associated with a request trace`; there is no scope choice |
+| TASK-1 | scope_resolution/source_evidence | term_grounding/source_evidence + hole | "valid :Task:" is fixed by `:Task: is a named unit of work owned by a :User:`; "which task list" is not fixed and stays a `hole_declaration` |
+| TASK-2 | scope_resolution/human_answer | unchanged | blank vs absent name is curator-settled |
+| TASK-3 | term_grounding/source_evidence | same class, cites `:Task:` definition | "owner" is fixed by "owned by a :User:"; H1.1 cited its own span (now banned) |
+| FORECAST-1 | temporal_reading/source_evidence | temporal_reading/human_answer | "earlier than the evaluation window" does not say start or end; H1.1 over-claimed source evidence |
+| FORECAST-2 | policy_default/human_answer | unchanged | the horizon is never stated |
+| FORECAST-3 | scope_resolution/source_evidence | term_grounding/source_evidence | `:Forecast:` is fixed by its definition. **Open:** "a named baseline" is fixed by no definition, so this grounding covers only the term. Which baseline is not recorded as a hole because fixtures must stay byte-identical in H1.2b. Proposed as a hole for the next fixture revision |
+| FORECAST-4 | scope_resolution/source_evidence | scope_resolution/human_answer | "for each result" reads as per result or per run; the prose does not choose |
+
 ## 4. Policy table v1 (data + loader)
 The file is `interpretation_policy_v1.json` (`plain2metta-policy-table/v1`). It has one row per move class with
 `risk, sinks, auto_commit, min_families, min_skeptic_budget`, a `question_budget`, and a `review` block.
