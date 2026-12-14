@@ -1,0 +1,218 @@
+"""H1.5: O1-O4 benchmark specification manifests (plain2metta v3 B.1, B.3-B.7). Provider-free."""
+import copy
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from specatom_hs import benchmark_spec as bs
+
+ROOT = Path(__file__).resolve().parents[1]
+SPECS = ROOT / "benchmarks/specs"
+
+
+def _spec(sid="O1"):
+    return json.loads((SPECS / f"{sid}.json").read_text(encoding="utf-8"))
+
+
+class SpecCase(unittest.TestCase):
+    def code(self, fn, code):
+        with self.assertRaises(bs.BenchmarkSpecError) as cm:
+            fn()
+        self.assertEqual(cm.exception.code, code, str(cm.exception))
+
+    def bad(self, mutate, code="rule", sid="O1"):
+        d = _spec(sid)
+        mutate(d)
+        self.code(lambda: bs.validate_spec(d), code)
+
+
+class TestCommittedPack(SpecCase):
+    def test_pack_loads_with_recorded_hashes(self):
+        pack = bs.load_pack(SPECS)
+        self.assertEqual(sorted(pack), ["O1", "O2", "O3", "O4"])
+
+    def test_b7_order(self):
+        pack = bs.load_pack(SPECS)
+        self.assertEqual(sorted(pack, key=lambda s: pack[s]["sequence"]), ["O1", "O4", "O2", "O3"])
+
+    def test_paper_minimums(self):
+        for sid, (_, _, min_code) in bs.EXPECTED.items():
+            d = _spec(sid)
+            kinds = [m["kind"] for m in d["mutants"]]
+            self.assertGreaterEqual(kinds.count("code"), min_code, sid)
+            self.assertGreaterEqual(kinds.count("interpretation"), 2, sid)
+            self.assertTrue(d["out_of_fragment"], sid)
+
+    def test_no_gold_in_pack(self):
+        for path in SPECS.glob("*.json"):
+            text = path.read_text(encoding="utf-8")
+            for key in bs.FORBIDDEN_KEYS:
+                self.assertNotIn(f'"{key}"', text, path.name)
+
+    def test_g6_never_claimed(self):
+        for sid in bs.EXPECTED:
+            for ob in _spec(sid)["obligations"]:
+                self.assertFalse(ob["grades"]["G6"], ob["id"])
+
+    def test_schema_document_matches_validator(self):
+        schema = json.loads((SPECS / "schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(schema["required"]), bs.SPEC_FIELDS)
+        self.assertEqual(set(schema["properties"]), bs.SPEC_FIELDS | bs.SPEC_OPTIONAL)
+        ob = schema["$defs"]["obligation"]
+        self.assertEqual(set(ob["required"]), bs.OBLIGATION_FIELDS)
+        self.assertEqual(set(ob["properties"]), bs.OBLIGATION_FIELDS | bs.OBLIGATION_OPTIONAL)
+        mu = schema["$defs"]["mutant"]
+        self.assertEqual(set(mu["required"]), bs.MUTANT_FIELDS)
+        self.assertEqual(set(mu["properties"]), bs.MUTANT_FIELDS | bs.MUTANT_OPTIONAL)
+
+
+class TestMalformedAndDuplicate(SpecCase):
+    def test_not_json(self):
+        self.code(lambda: bs.parse_json(b"{", "x"), "malformed")
+
+    def test_not_utf8(self):
+        self.code(lambda: bs.parse_json(b'{"a": "\xff"}', "x"), "malformed")
+
+    def test_duplicate_json_key(self):
+        self.code(lambda: bs.parse_json(b'{"id": "O1", "id": "O2"}', "x"), "duplicate")
+
+    def test_missing_field(self):
+        self.bad(lambda d: d.pop("budgets"), "malformed")
+
+    def test_unknown_field(self):
+        self.bad(lambda d: d.update(extra=1), "malformed")
+
+    def test_lone_surrogate(self):
+        self.bad(lambda d: d.update(title="x\ud800"), "malformed")
+
+    def test_duplicate_obligation_id(self):
+        self.bad(lambda d: d["obligations"].append(copy.deepcopy(d["obligations"][0])), "duplicate")
+
+    def test_duplicate_mutant_id(self):
+        self.bad(lambda d: d["mutants"].append(copy.deepcopy(d["mutants"][1])), "duplicate")
+
+
+class TestCommonRules(SpecCase):
+    def test_wrong_section(self):
+        self.bad(lambda d: d["source"].update(section="B.4"))
+
+    def test_wrong_sequence(self):
+        self.bad(lambda d: d.update(sequence=1))
+
+    def test_unbounded_environment(self):
+        self.bad(lambda d: d["environment"].update(finite=False))
+
+    def test_missing_outcome_criterion(self):
+        self.bad(lambda d: d["outcome_defaults"].pop("blocked"), "malformed")
+
+    def test_unknown_backend(self):
+        self.bad(lambda d: d["obligations"][0]["backends"].append("coq"))
+
+    def test_inapplicable_backend_used(self):
+        self.bad(lambda d: d["obligations"][0]["backends"].append("monitor"))
+
+    def test_unjustified_zero(self):
+        self.bad(lambda d: d["obligations"][2]["grade_notes"].pop("G3"))
+
+    def test_g5_without_owner(self):
+        def m(d):
+            ob = d["obligations"][7]  # metta + python only
+            ob["grades"]["G5"] = True
+            ob["grade_notes"].pop("G5")
+        self.bad(m)
+
+    def test_g6_claim_without_monitor(self):
+        self.bad(lambda d: d["obligations"][0]["grades"].update(G6=True))
+
+    def test_acceptable_unknown_needs_reason(self):
+        self.bad(lambda d: d["obligations"][0]["acceptable"].append("unknown"))
+
+    def test_acceptable_fail_rejected(self):
+        self.bad(lambda d: d["obligations"][0]["acceptable"].append("fail"))
+
+    def test_no_out_of_fragment(self):
+        self.bad(lambda d: d.update(out_of_fragment=[]), "malformed")
+
+    def test_out_of_fragment_must_not_pass(self):
+        self.bad(lambda d: d["out_of_fragment"][0].update(desired="pass"))
+
+    def test_too_few_code_mutants(self):
+        self.bad(lambda d: d.update(mutants=[m for m in d["mutants"] if m["id"] != "O1-M8"]))
+
+    def test_one_interpretation_mutant(self):
+        self.bad(lambda d: d.update(mutants=[m for m in d["mutants"] if m["id"] != "O1-IM2"]))
+
+    def test_no_invariant_only_mutant(self):
+        def m(d):
+            d["mutants"][0].pop("invariant_only")
+            d["mutants"][0].pop("invariant")
+        self.bad(m)
+
+    def test_mutant_target_unknown(self):
+        self.bad(lambda d: d["mutants"][1].update(targets=["O1-OB99"]))
+
+    def test_interpretation_mutant_inherits_evidence(self):
+        self.bad(lambda d: d["mutants"][8].update(disposition="admit"))
+
+    def test_o1_planting_classes(self):
+        self.bad(lambda d: d["plantings"].update(required_classes=["a", "c"]))
+
+    def test_gold_must_stay_sealed(self):
+        self.bad(lambda d: d["plantings"].update(gold="inline"))
+
+    def test_gold_material_rejected(self):
+        # Strict field sets keep gold records out of every object; the scan is a second line.
+        self.bad(lambda d: d["envelope"].update(gold_questions=["q"]), "malformed")
+        self.bad(lambda d: d["plantings"].update(planted_items=[]), "malformed")
+        self.code(lambda: bs._scan_forbidden({"a": [{"answers": 1}]}, "x"), "rule")
+
+    def test_byte_matched_admission(self):
+        self.bad(lambda d: d["hive"].update(admission="profile"))
+
+    def test_single_family(self):
+        self.bad(lambda d: d["budgets"].update(interpreter_families=1), "malformed")
+
+    def test_every_spec_is_checked(self):
+        for sid in ("O2", "O3", "O4"):
+            self.bad(lambda d: d["environment"].update(finite=False), sid=sid)
+
+
+class TestIndex(SpecCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        for p in SPECS.glob("*.json"):
+            shutil.copy(p, self.dir / p.name)
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def edit(self, name, fn):
+        path = self.dir / name
+        d = json.loads(path.read_text(encoding="utf-8"))
+        fn(d)
+        path.write_text(json.dumps(d), encoding="utf-8")
+
+    def test_copy_loads(self):
+        self.assertEqual(len(bs.load_pack(self.dir)), 4)
+
+    def test_hash_mismatch(self):
+        self.edit("O2.json", lambda d: d.update(title=d["title"] + "!"))
+        self.code(lambda: bs.load_pack(self.dir), "hash_mismatch")
+
+    def test_stale_version(self):
+        self.edit("O3.json", lambda d: d.update(version=2))
+        self.code(lambda: bs.load_pack(self.dir), "stale_ref")
+
+    def test_missing_spec_in_index(self):
+        self.edit("INDEX.json", lambda d: d["specs"].pop("O4"))
+        self.code(lambda: bs.load_pack(self.dir), "malformed")
+
+    def test_swapped_file(self):
+        shutil.copy(self.dir / "O1.json", self.dir / "O2.json")
+        self.code(lambda: bs.load_pack(self.dir), "rule")
+
+
+if __name__ == "__main__":
+    unittest.main()

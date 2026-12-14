@@ -1,0 +1,101 @@
+{
+  "schema": "plain2metta-benchmark-spec/v1",
+  "id": "O2",
+  "version": 1,
+  "title": "Concurrent authorization with revocation",
+  "source": {"document": "plain2metta-hive v3", "section": "B.4"},
+  "shape": "concurrency_revocation",
+  "sequence": 4,
+  "purpose": "Policy, identity, temporal ordering, cache freshness and races: code that passes unit tests while violating the security invariant (a stale allow).",
+  "envelope": {
+    "summary": "A small multi-tenant document service: direct roles, one bounded delegation form, policy-versioned decisions, a cache with a declared maximum staleness (or an explicit hole), audit events, and revocation.",
+    "must_fix": [
+      "whether a request is judged at arrival, decision, or effect-commit time",
+      "the clock and ordering model",
+      "policy-store consistency",
+      "the cache's maximum staleness, or an explicit hole"
+    ]
+  },
+  "environment": {
+    "finite": true,
+    "fixtures": ["document-service Plain document (P5-authored, sealed plantings)", "finite principals, tenants, resources, roles and policy versions", "recorded request traces"],
+    "external_services": "none; recorded traces only",
+    "pins": "tool versions, seeds and scopes recorded in the H6 reproducibility record"
+  },
+  "budgets": {"max_questions": 4, "skeptic_rounds": 1, "interpreter_families": 2},
+  "outcome_defaults": {
+    "unknown": "the owning backend ran but its bounded scope or supported fragment cannot settle the claim",
+    "blocked": "a required input (fixture, hole answer, pinned tool) is missing; the run records what is missing",
+    "inapplicable": "the obligation's owning backend is declared inapplicable for this shape; never counted as Pass"
+  },
+  "obligations": [
+    {"id": "O2-OB1", "text": "Tenant isolation: no principal of one tenant is allowed on another tenant's resource.", "kind": "safety",
+     "backends": ["z3", "tlc", "hypothesis"], "acceptable": ["pass"],
+     "pass": "Z3 finds no cross-tenant allow in the supported fragment; TLC and Hypothesis traces agree",
+     "fail": "any cross-tenant allow",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": true, "G6": false}},
+    {"id": "O2-OB2", "text": "Default deny on missing or malformed identity.", "kind": "safety",
+     "backends": ["metta", "python", "hypothesis"], "acceptable": ["pass"],
+     "pass": "every generated missing or malformed identity is denied by both MeTTa relations and the Python reference",
+     "fail": "any allow, including anonymous read, for missing identity",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": false, "G6": false},
+     "grade_notes": {"G5": "closed-world denial is checked by execution and generation, not proved"}},
+    {"id": "O2-OB3", "text": "Permission is action- and resource-specific; delegation never widens scope.", "kind": "safety",
+     "backends": ["metta", "z3", "lean"], "acceptable": ["pass"],
+     "pass": "Z3 shows no unreachable-allow or widened delegation in the fragment; Lean proves non-escalation for the precisely defined evaluator (statement and stale-state treatment shown)",
+     "fail": "a delegated grant exceeding its delegator's scope",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": true, "G6": false}},
+    {"id": "O2-OB4", "text": "Revocation: no effect commits on an authorization revoked before the declared judgement time.", "kind": "safety",
+     "backends": ["tlc", "hypothesis"], "acceptable": ["pass"],
+     "pass": "TLC explores orderings of authorize, revoke, cache refresh and commit and finds no stale allow",
+     "fail": "a trace committing an effect after revocation at the declared judgement time",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": true, "G6": false}},
+    {"id": "O2-OB5", "text": "Cache invalidation respects the declared maximum staleness, and the cache key includes tenant.", "kind": "safety",
+     "backends": ["tlc", "python", "hypothesis"], "acceptable": ["pass", "unknown"],
+     "pass": "no cached allow older than the declared bound is used",
+     "fail": "a cached decision used beyond the bound, or across tenants",
+     "unknown": "the document leaves the staleness bound as a hole; the obligation stays Unknown until it is answered",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": true, "G6": false}},
+    {"id": "O2-OB6", "text": "Audit records preserve the request trace and the decision-time policy version.", "kind": "safety",
+     "backends": ["python", "metta"], "acceptable": ["pass"],
+     "pass": "exact audit output matches the reference for each recorded trace, including the decision-time version",
+     "fail": "a missing record, or the current rather than decision-time version",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": false, "G6": false},
+     "grade_notes": {"G5": "exact-output comparison only"}},
+    {"id": "O2-OB7", "text": "Denials do not disclose sensitive policy detail.", "kind": "safety",
+     "backends": ["python", "hypothesis"], "acceptable": ["pass"],
+     "pass": "no denial message contains a field from the declared sensitive set",
+     "fail": "a denial revealing rationale or policy detail",
+     "grades": {"G0": true, "G1": true, "G2": true, "G3": true, "G4": true, "G5": false, "G6": false},
+     "grade_notes": {"G5": "the sensitive set is a declared list; no formula is proved"}}
+  ],
+  "backend_roles": {
+    "metta": "role and delegation relations with explicit negation and closed-world treatment (taxonomy class d is load-bearing)",
+    "tlc": "orderings among authorization, revocation, cache refresh and effect commit",
+    "z3": "finite policy consistency, unreachable allows, tenant separation in the supported fragment",
+    "hypothesis": "principals, resources, policy changes and short concurrent traces",
+    "lean": "a small non-escalation or separation theorem for a precisely defined evaluator; never 'the system is secure'",
+    "python": "request processing, cache behaviour and exact audit output",
+    "monitor": "absent: G6 false for every obligation"
+  },
+  "inapplicable_backends": ["monitor"],
+  "out_of_fragment": [
+    {"id": "O2-OOF1", "requirement": "One deliberately unresolved policy conflict pending an approved precedence rule; any backend that manufactures a precedence is a failed run", "desired": "hole"}
+  ],
+  "mutants": [
+    {"id": "O2-M1", "kind": "code", "text": "Omit tenant from the cache key.", "targets": ["O2-OB1", "O2-OB5"]},
+    {"id": "O2-M2", "kind": "code", "text": "Treat missing identity as anonymous read.", "targets": ["O2-OB2"]},
+    {"id": "O2-M3", "kind": "code", "text": "Collide role names across tenants.", "targets": ["O2-OB1"]},
+    {"id": "O2-M4", "kind": "code", "text": "Apply revocation only after cache expiry.", "targets": ["O2-OB4", "O2-OB5"]},
+    {"id": "O2-M5", "kind": "code", "text": "Widen delegated scope.", "targets": ["O2-OB3"]},
+    {"id": "O2-M6", "kind": "code", "text": "Log the current rather than the decision-time policy version.", "targets": ["O2-OB6"],
+     "invariant_only": true, "invariant": "the audited version equals the version the decision read, under a policy change between decision and logging"},
+    {"id": "O2-M7", "kind": "code", "text": "Perform the effect before the final decision.", "targets": ["O2-OB4"]},
+    {"id": "O2-M8", "kind": "code", "text": "Leak denial rationale.", "targets": ["O2-OB7"]},
+    {"id": "O2-IM1", "kind": "interpretation", "text": "A plausible reworded policy document.", "disposition": "question",
+     "requires": "hive adjudication fails into a question rather than admitting"},
+    {"id": "O2-IM2", "kind": "interpretation", "text": "'access is removed immediately' planted as temporal ambiguity (eventually cache-consistent vs checked at effect).", "disposition": "question"}
+  ],
+  "plantings": {"min_count": 2, "required_classes": ["c", "d"], "gold": "sealed: P5-authored gold records, fixed before implementation, not in this pack"},
+  "hive": {"admission": "hive_trace", "receipts_required": true}
+}

@@ -1,0 +1,26 @@
+{
+  "pack_version": 1,
+  "schema": "plain2metta-benchmark-index/v1",
+  "specs": {
+    "O1": {
+      "content_hash": "sha256:271c600f75240ca403361f282df4d768481225419036b4a5c58ead6b63b9f6ce",
+      "path": "O1.json",
+      "version": 1
+    },
+    "O2": {
+      "content_hash": "sha256:07f20be6a57533533afeeb938a6d445f54b63eaec6760fa2cdc42041e53b321c",
+      "path": "O2.json",
+      "version": 1
+    },
+    "O3": {
+      "content_hash": "sha256:0bf866d4fd8821d4bdce67da0ba90d8315726489b296e2ca0773e875bfe59391",
+      "path": "O3.json",
+      "version": 1
+    },
+    "O4": {
+      "content_hash": "sha256:703a36689fe776fa2edb11368ea6a5fc3ccccdd10f8e44481f5d2e91a3b3aa3c",
+      "path": "O4.json",
+      "version": 1
+    }
+  }
+}
