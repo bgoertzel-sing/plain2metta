@@ -1,0 +1,148 @@
+{
+ "_provenance": {
+  "source": "experiments/20260818T153337Z-plain2metta-pr3-merge-vm2-deployment/response-03_forecast.json (VM2 canary run r3, commit 5ce102c)",
+  "source_sha256": "48229a01981fdff1df43bc2622894502c82441ce9f88f708fded7f72040e8fff",
+  "trimmed": "only the fields the canary checks; MeTTa stderr cut to its first three lines"
+ },
+ "ancestry": {
+  "nodes": [
+   {
+    "kind": "semantic-contract",
+    "stage": 1
+   },
+   {
+    "kind": "validation-obligation",
+    "stage": 1
+   },
+   {
+    "kind": "contract-calculus-interpretation",
+    "stage": 2
+   },
+   {
+    "kind": "validation-plan",
+    "stage": 3
+   },
+   {
+    "kind": "validation-plan-review",
+    "stage": 3
+   },
+   {
+    "kind": "runtime-evidence",
+    "stage": 4
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 5
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 6
+   },
+   {
+    "kind": "formal-evidence",
+    "stage": 7
+   },
+   {
+    "kind": "validation-verdict",
+    "stage": 8
+   }
+  ],
+  "stages": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "evidence_projection": {
+  "release_metadata": {
+   "stage10": {
+    "release_id": "plain2metta-r02-stage10-20260817"
+   }
+  },
+  "schema": "plain2metta-evaluation-evidence/v1",
+  "verdicts": [
+   {
+    "artifact_id": "artifact-a4f30157cfbac900",
+    "grade_achieved": {
+     "achieved": [
+      "G0",
+      "G1",
+      "G4"
+     ],
+     "required": "G3",
+     "vector": {
+      "G0": true,
+      "G1": true,
+      "G2": false,
+      "G3": false,
+      "G4": true,
+      "G5": false,
+      "G6": false
+     }
+    },
+    "obligation_ref": {
+     "artifact_id": "artifact-7a961ba838ab6f58",
+     "content_hash": "sha256:4958898f6ff383b05c772fe5a76901bb2d95dd4006dd4f2e216d470a042a1fa9"
+    },
+    "residual_risk": "missing dual-runtime evidence",
+    "runtime_evidence_refs": [
+     {
+      "artifact_id": "artifact-48b5dcb6646b2943",
+      "content_hash": "sha256:0708145789329a4f8d155362b3fffea48a3d67eaafd06484a81e4171d850a54d"
+     },
+     {
+      "artifact_id": "artifact-778e9d400d12beb9",
+      "content_hash": "sha256:62b5179a269dc13d2aa9d4e04a7c51d57b293ec6d89c770b62fbbf426556f8e8"
+     },
+     {
+      "artifact_id": "artifact-50726149e40be4b0",
+      "content_hash": "sha256:3b578239afe1d9fe4fa0fe0f91b9884ae3adf40e0fe547cec77e0348474561eb"
+     },
+     {
+      "artifact_id": "artifact-8beac53952eadfca",
+      "content_hash": "sha256:749112ae299c30c5ddd1d3b7fe1651857b424cebb566dd1ee8ba85da99f706dd"
+     }
+    ],
+    "status": "unknown"
+   }
+  ]
+ },
+ "sandbox": {
+  "metta": {
+   "exit_code": -6,
+   "stderr": "\nthread '<unnamed>' (350537) panicked at lib/src/metta/runner/environment.rs:289:54:\ncalled `Result::unwrap()` on an `Err` value: Os { code: 30, kind: ReadOnlyFilesystem, message: \"Read-only file system\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+  },
+  "python": {
+   "exit_code": 0
+  }
+ },
+ "semantic_validation": {
+  "assertions": [
+   {
+    "assertion": "future timestamp 30 is excluded",
+    "requirement_id": "FORECAST-1"
+   },
+   {
+    "assertion": "one 24h forecast is emitted",
+    "requirement_id": "FORECAST-2"
+   },
+   {
+    "assertion": "named baseline is compared",
+    "requirement_id": "FORECAST-3"
+   },
+   {
+    "assertion": "split timestamp is reported",
+    "requirement_id": "FORECAST-4"
+   }
+  ],
+  "fail_closed_reason": null,
+  "passed": false,
+  "profile": "forecast-split-horizon-baseline-v1",
+  "supported": true
+ }
+}

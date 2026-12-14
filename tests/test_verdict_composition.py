@@ -69,6 +69,17 @@ class VerdictCompositionTests(unittest.TestCase):
         verdict = json.loads(self.compose(project).current(ArtifactKind.VALIDATION_VERDICT).content)["payload"]
         self.assertEqual("fail",verdict["status"]); self.assertIn("divergence",verdict["residual_risk"])
 
+    def test_dual_runtime_execution_failure_is_unknown_with_g2_false(self):
+        # run_approved_dual_runtime records no observations for a non-zero exit.
+        project = self.add_evidence(self.project,"hyperon-metta",[],-6)
+        project = self.add_evidence(project,"python-reference",[self.observation()])
+        verdict = json.loads(self.compose(project).current(ArtifactKind.VALIDATION_VERDICT).content)["payload"]
+        self.assertEqual("unknown",verdict["status"])
+        self.assertFalse(verdict["grade_achieved"]["vector"]["G2"])
+        self.assertFalse(verdict["grade_achieved"]["vector"]["G3"])
+        self.assertIn("hyperon-metta exit -6",verdict["residual_risk"])
+        self.assertNotIn("divergence",verdict["residual_risk"])
+
     def test_missing_runtime_is_unknown_and_timeout_is_unknown(self):
         project = self.add_evidence(self.project,"hyperon-metta",[self.observation()])
         verdict = json.loads(self.compose(project).current(ArtifactKind.VALIDATION_VERDICT).content)["payload"]

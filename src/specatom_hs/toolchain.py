@@ -38,6 +38,20 @@ TOOLS = ("lean", "mathlib", "java", "tla2tools", "z3", "hypothesis_python", "met
 class ToolchainError(RuntimeError):
     """A pinned tool is missing, misconfigured, or not at its pinned version."""
 
+    def __init__(self, message: str, tool: str | None = None):
+        super().__init__(message)
+        self.tool = tool
+
+
+def require_file(name: str, path: str | Path | None) -> Path:
+    """The tool's path if it names an existing regular file; else a ToolchainError naming the tool."""
+    if not path:
+        raise ToolchainError(f"tool {name}: no executable configured", tool=name)
+    candidate = Path(path)
+    if not candidate.is_file():
+        raise ToolchainError(f"tool {name}: executable not found at {candidate}", tool=name)
+    return candidate
+
 
 def manifest_path() -> Path:
     override = os.environ.get("PLAIN2METTA_TOOLCHAIN")
@@ -101,9 +115,9 @@ def tool(name: str) -> Path:
     path = configured_paths()[name]
     if path is None:
         raise ToolchainError(f"tool {name}: no path configured for host {host_name()!r} in {manifest_path()} "
-                             f"(add hosts.{host_name()}.{name} or set PLAIN2METTA_TOOL_{name.upper()})")
+                             f"(add hosts.{host_name()}.{name} or set PLAIN2METTA_TOOL_{name.upper()})", tool=name)
     if not path.exists():
-        raise ToolchainError(f"tool {name}: configured path does not exist: {path}")
+        raise ToolchainError(f"tool {name}: configured path does not exist: {path}", tool=name)
     return path
 
 

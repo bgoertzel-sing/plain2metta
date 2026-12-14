@@ -178,6 +178,8 @@ def _sexpr_after_result(text: str, result: str) -> str | None:
 
 
 def run_smt_request(request: Mapping[str, Any], z3: str) -> dict[str, Any]:
+    from .toolchain import require_file
+    z3 = str(require_file("z3", z3))
     if "sha256:" + sha256(Path(z3).read_bytes()).hexdigest() != Z3_SHA256:
         raise ValueError("Z3 executable hash mismatch")
     bundles = render_smt_bundle(request)

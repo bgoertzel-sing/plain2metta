@@ -138,15 +138,21 @@ class EvaluationWebTests(unittest.TestCase):
         ancestry = payload["ancestry"]
         self.assertEqual(list(range(1, 9)), ancestry["stages"])
         stage8 = [node for node in ancestry["nodes"] if node["stage"] == 8]
-        self.assertEqual(1, len(stage8))
-        self.assertEqual("validation-verdict", stage8[0]["kind"])
-        self.assertEqual(1, len(payload["verdicts"]))
-        verdict = payload["verdicts"][0]
-        self.assertEqual(stage8[0]["artifact_id"], verdict["artifact_id"])
-        self.assertEqual(stage8[0]["content_hash"], verdict["content_hash"])
-        self.assertEqual({f"G{index}" for index in range(7)}, set(verdict["grade_achieved"]["vector"]))
-        self.assertEqual("unknown", verdict["status"])
-        self.assertIn("missing dual-runtime evidence", verdict["residual_risk"])
+        verdict_nodes = {node["artifact_id"]: node for node in stage8 if node["kind"] == "validation-verdict"}
+        # One admission verdict (exact source bytes, Stages 4-7) plus one per requirement.
+        self.assertEqual(3, len(verdict_nodes))
+        admission = payload["admission_verdict"]
+        self.assertEqual(verdict_nodes[admission["artifact_id"]]["content_hash"], admission["content_hash"])
+        self.assertEqual({f"G{index}" for index in range(7)}, set(admission["grade_achieved"]["vector"]))
+        # The admission obligation has no dual-runtime evidence of its own and says so.
+        self.assertEqual("unknown", admission["status"])
+        self.assertIn("missing dual-runtime evidence", admission["residual_risk"])
+        self.assertEqual(["GREET-1", "GREET-2"], [verdict["requirement_id"] for verdict in payload["verdicts"]])
+        for verdict in payload["verdicts"]:
+            self.assertEqual(verdict_nodes[verdict["artifact_id"]]["content_hash"], verdict["content_hash"])
+            self.assertEqual("pass", verdict["status"])
+            self.assertEqual({"G0": True, "G1": True, "G2": True, "G3": True, "G4": False, "G5": False, "G6": False},
+                             verdict["grade_achieved"]["vector"])
 
     def test_supported_evaluation_projects_stage_9_server_evidence(self):
         source = (Path(__file__).resolve().parents[1] / "examples/evaluation/01_greeting.plain").read_text()
@@ -166,7 +172,56 @@ class EvaluationWebTests(unittest.TestCase):
         self.assertEqual([], projection["counterexamples"])
         self.assertEqual([], projection["assumptions"])
         self.assertEqual([], projection["unresolved_holes"])
-        self.assertEqual(payload["verdicts"][0]["residual_risk"], projection["residual_risk"])
+        self.assertEqual(payload["admission_verdict"], projection["admission_verdict"])
+        self.assertEqual(payload["admission_verdict"]["residual_risk"], projection["residual_risk"])
+        self.assertEqual({verdict["requirement_id"]: verdict["residual_risk"] for verdict in payload["verdicts"]},
+                         projection["requirement_residual_risk"])
+
+    def test_forecast_returns_four_requirement_verdicts_each_g0_to_g3_from_evidence(self):
+        source = (Path(__file__).resolve().parents[1] / "examples/evaluation/03_forecast.plain").read_text()
+        response = self.client.post("/api/evaluate", json={"text": source})
+        self.assertEqual(200, response.status_code, response.get_json())
+        payload = response.get_json()
+        verdicts = payload["evidence_projection"]["verdicts"]
+        self.assertEqual(["FORECAST-1", "FORECAST-2", "FORECAST-3", "FORECAST-4"],
+                         [verdict["requirement_id"] for verdict in verdicts])
+        self.assertEqual(4, len({verdict["obligation_ref"]["artifact_id"] for verdict in verdicts}))
+        for verdict in verdicts:
+            self.assertEqual("pass", verdict["status"], verdict["residual_risk"])
+            self.assertEqual({"G0": True, "G1": True, "G2": True, "G3": True, "G4": False, "G5": False, "G6": False},
+                             verdict["grade_achieved"]["vector"])
+            self.assertEqual(2, len(verdict["runtime_evidence_refs"]))
+            span = verdict["source_span"]
+            self.assertIn("[id:%s]" % verdict["requirement_id"],
+                          source.encode()[span["start_byte"]:span["end_byte"]].decode())
+
+    def test_metta_failure_in_requirement_chain_gives_unknown_with_g2_false(self):
+        source = (Path(__file__).resolve().parents[1] / "examples/evaluation/03_forecast.plain").read_text()
+        panic = {"exit_code": -6, "stdout": "", "stderr": "panicked at lib/src/metta/runner/environment.rs:289:54",
+                 "duration_ms": 1, "runtime": "hyperon-cli", "runtime_version": "0.2.10", "runtime_path": "metta",
+                 "limits": {"cpu_seconds": 2, "memory_mib": 128, "file_mib": 1, "processes": 1, "timeout_seconds": 2}}
+        with patch("specatom_hs.requirement_grading.run_metta_reference", return_value=panic):
+            response = self.client.post("/api/evaluate", json={"text": source})
+        self.assertEqual(200, response.status_code, response.get_json())
+        verdicts = response.get_json()["verdicts"]
+        self.assertEqual(4, len(verdicts))
+        for verdict in verdicts:
+            self.assertEqual("unknown", verdict["status"])
+            self.assertFalse(verdict["grade_achieved"]["vector"]["G2"])
+            self.assertFalse(verdict["grade_achieved"]["vector"]["G3"])
+
+    def test_stage_3_admission_plan_is_labelled_a_fixture_not_independent(self):
+        source = (Path(__file__).resolve().parents[1] / "examples/evaluation/01_greeting.plain").read_text()
+        response = self.client.post("/api/evaluate", json={"text": source})
+        self.assertEqual(200, response.status_code, response.get_json())
+        plan_review = response.get_json()["evidence_projection"]["plan_review"]
+        self.assertEqual("approved", plan_review["decision"])
+        author = plan_review["author"]
+        self.assertEqual("deterministic-plan-fixture", author["backend"])
+        self.assertIn("fixture", author["model"])
+        self.assertEqual("fixture-validation-author", author["operation"])
+        self.assertNotIn("independent", json.dumps(author))
+        self.assertNotIn("independent", plan_review["reviewer"])
 
     def test_source_byte_mutation_is_rejected_before_legacy_or_stage_4_execution(self):
         source = (Path(__file__).resolve().parents[1] / "examples/evaluation/01_greeting.plain").read_text() + "\n"
@@ -301,14 +356,15 @@ class EvaluationWebTests(unittest.TestCase):
         payload = response.get_json()
         self.assertFalse(payload["semantic_validation"]["passed"])
         self.assertFalse(payload["sandbox"]["metta"]["output_matches"])
-        self.assertEqual("unknown", payload["verdicts"][0]["status"])
-        self.assertEqual("missing dual-runtime evidence", payload["verdicts"][0]["residual_risk"])
-        self.assertFalse(payload["verdicts"][0]["grade_achieved"]["vector"]["G2"])
-        self.assertFalse(payload["verdicts"][0]["grade_achieved"]["vector"]["G3"])
+        admission = payload["admission_verdict"]
+        self.assertEqual("unknown", admission["status"])
+        self.assertEqual("missing dual-runtime evidence", admission["residual_risk"])
+        self.assertFalse(admission["grade_achieved"]["vector"]["G2"])
+        self.assertFalse(admission["grade_achieved"]["vector"]["G3"])
         self.assertEqual(payload["verdicts"], payload["evidence_projection"]["verdicts"])
         self.assertEqual(
             4,
-            len(payload["verdicts"][0]["runtime_evidence_refs"]),
+            len(admission["runtime_evidence_refs"]),
             "legacy dual-runtime output must not be fabricated into canonical evidence",
         )
 
@@ -336,7 +392,7 @@ class EvaluationWebTests(unittest.TestCase):
         self.assertEqual(200, response.status_code, response.get_json())
         stage4.assert_called_once()
         payload = response.get_json()
-        verdict = payload["verdicts"][0]
+        verdict = payload["admission_verdict"]
         self.assertEqual("fail", verdict["status"])
         self.assertFalse(verdict["grade_achieved"]["vector"]["G4"])
         self.assertIn("property evidence contains a counterexample", verdict["residual_risk"])
@@ -363,8 +419,8 @@ class EvaluationWebTests(unittest.TestCase):
             "no concurrent or temporal claim in the exact obligation",
             backend["justification"],
         )
-        self.assertFalse(payload["verdicts"][0]["grade_achieved"]["vector"]["G5"])
-        self.assertIn("tla-tlc", payload["verdicts"][0]["residual_risk"])
+        self.assertFalse(payload["admission_verdict"]["grade_achieved"]["vector"]["G5"])
+        self.assertIn("tla-tlc", payload["admission_verdict"]["residual_risk"])
 
     def test_failing_stage_5_model_projects_conservative_counterexample(self):
         source = (Path(__file__).resolve().parents[1] / "examples/evaluation/01_greeting.plain").read_text()
@@ -394,7 +450,7 @@ class EvaluationWebTests(unittest.TestCase):
         backend = payload["ancestry"]["stage5_backend"]
         self.assertEqual("fail", backend["status"])
         self.assertFalse(backend["invariant_satisfied"])
-        verdict = payload["verdicts"][0]
+        verdict = payload["admission_verdict"]
         self.assertEqual("fail", verdict["status"])
         self.assertFalse(verdict["grade_achieved"]["vector"]["G5"])
         self.assertIn("tla-tlc", verdict["residual_risk"])

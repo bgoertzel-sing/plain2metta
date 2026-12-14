@@ -10,6 +10,7 @@ from .hypothesis_backend import HYPOTHESIS_VERSION, HypothesisCoordinator, execu
 from .lean_backend import LEAN_VERSION, LeanCoordinator, run_lean_request
 from .phase3_review import Phase3Decision, Phase3ReviewLog
 from .projects import ApprovalDecision, ArtifactKind, add_artifact, add_semantic_artifact, create_project, submit_phase3_review
+from .requirement_grading import PLAN_BACKEND, PLAN_MODEL, PLAN_OPERATION, PLAN_REVIEWER, grade_requirements
 from .semantic_artifacts import build_semantic_artifact
 from .smt_backend import SMTCoordinator, Z3_VERSION, run_smt_request
 from .tlc_backend import TLC_VERSION, TLCCoordinator, run_tlc_request
@@ -45,8 +46,14 @@ def _node(stage, kind, artifact_id, content_hash, state, upstream):
             "upstream": [_ref(item) for item in upstream]}
 
 
-def build_stage_1_through_8(source: str) -> dict:
-    """Build one exact admitted chain and conservatively compose its evidence."""
+def build_stage_1_through_8(source: str, *, metta_runner=None, python_runner=None) -> dict:
+    """Build the exact admission chain plus one graded chain per requirement.
+
+    The admission chain (contract:exact-supported-example) carries the Stage
+    4-7 backend evidence, which is about admitting the exact frozen source
+    bytes.  The requirement chains (requirement_grading) carry one obligation
+    per logical-IR requirement, graded from MeTTa/Python dual-runtime evidence.
+    """
     if source not in _supported_sources():
         raise ValueError("unsupported or reworded evaluation input")
     project = create_project("evaluation-vertical", "Evaluation vertical", source)
@@ -96,7 +103,7 @@ def build_stage_1_through_8(source: str) -> dict:
         return {"schema":RESPONSE_SCHEMA,"request_hash":request_digest,"plan_payload":{
             "plan_id":"plan:exact-supported-example","reviewed_contract_refs":[_ref(contract.ref)],
             "author_provenance":{"role":"validation-author","request_hash":request_digest,
-                "backend":"deterministic-plan-fixture","model":"independent-v1","interaction_id":"vertical-stage3-call-1"},
+                "backend":PLAN_BACKEND,"model":PLAN_MODEL,"interaction_id":"vertical-stage3-call-1"},
             "examples":[{"case_id":"exact-supported-source-bytes","input":{
                 "operation":"exact-equality","args":[sha256(source.encode()).hexdigest(), sha256(source.encode()).hexdigest()]},
                 "expected":True}],
@@ -107,13 +114,13 @@ def build_stage_1_through_8(source: str) -> dict:
                 "task_id":"exact-boolean-postcondition","source_clause_refs":["exact-source-bytes"],
                 "fragment":"pure","problem":"exact-boolean-postcondition","mutant":"none",
                 "proof_requested":True}],"coverage_claims":["exact-source-bytes"]},
-            "provenance":{"backend":"deterministic-plan-fixture","model":"independent-v1",
+            "provenance":{"backend":PLAN_BACKEND,"model":PLAN_MODEL,
                 "interaction_id":"vertical-stage3-call-1","input_tokens":0,"output_tokens":0,"timestamp":_STAMP}}
-    project = ValidationPlanCoordinator(author).synthesize(project)
+    project = ValidationPlanCoordinator(author, operation=PLAN_OPERATION).synthesize(project)
     plan = project.current(ArtifactKind.VALIDATION_PLAN)
     plan_payload = json.loads(plan.content)["payload"]
     project = submit_plan_review(project, PlanReview(plan.ref, ApprovalDecision.APPROVED,
-        "independent-plan-reviewer", "Exact bounded plan accepted", _STAMP))
+        PLAN_REVIEWER, "Exact bounded plan fixture accepted", _STAMP))
     review = project.current(ArtifactKind.VALIDATION_PLAN_REVIEW)
     project = HypothesisCoordinator(lambda request: execute_hypothesis_request(request, str(toolchain.tool("hypothesis_python")))).run(project, 417)
     evidence = project.current(ArtifactKind.RUNTIME_EVIDENCE)
@@ -145,6 +152,8 @@ def build_stage_1_through_8(source: str) -> dict:
     )
     verdict = project.current(ArtifactKind.VALIDATION_VERDICT)
     verdict_payload = json.loads(verdict.content)["payload"]
+    grading = grade_requirements(source, metta_runner=metta_runner, python_runner=python_runner)
+    chains = grading["chains"]
     ancestry = {"stages":[1,2,3,4,5,6,7,8], "nodes":[
         _node(1, contract.kind.value, contract.artifact_id, contract.content_hash, contract.state.value, contract.upstream),
         _node(1, obligation.kind.value, obligation.artifact_id, obligation.content_hash, obligation.state.value, obligation.upstream),
@@ -156,6 +165,7 @@ def build_stage_1_through_8(source: str) -> dict:
         _node(6, "formal-evidence", smt_evidence.artifact_id, smt_evidence.content_hash, smt_evidence.state.value, smt_evidence.upstream),
         _node(7, "formal-evidence", lean_evidence.artifact_id, lean_evidence.content_hash, lean_evidence.state.value, lean_evidence.upstream),
         _node(8, verdict.kind.value, verdict.artifact_id, verdict.content_hash, verdict.state.value, verdict.upstream),
+        *[node for chain in chains for node in chain["nodes"]],
     ], "plan_approval":"approved", "stage4_backend":{
         "name":"hypothesis-backend", "version":HYPOTHESIS_VERSION,
         "observations_passed":all(item["matched"] for item in evidence_payload["observations"]),
@@ -170,11 +180,17 @@ def build_stage_1_through_8(source: str) -> dict:
                                    for item in smt_payload["observations"])},
     "stage7_backend":{"name":"lean-backend", "version":LEAN_VERSION,
         "kernel_checked":all(item["kernel_checked"] for item in lean_payload["observations"])}}
-    verdicts = [{
+    admission_verdict = {
         "artifact_id": verdict.artifact_id,
         "content_hash": verdict.content_hash,
         **verdict_payload,
-    }]
+    }
+    verdicts = [chain["verdict"] for chain in chains]
+    plan_document = json.loads(plan.content)
+    counterexamples, assumptions = [], []
+    for item in (admission_verdict, *verdicts):
+        counterexamples += [ref for ref in item["counterexample_refs"] if ref not in counterexamples]
+        assumptions += [value for value in item["assumptions_used"] if value not in assumptions]
     evidence_projection = {
         "schema": "plain2metta-evaluation-evidence/v1",
         "ancestry": ancestry,
@@ -182,6 +198,12 @@ def build_stage_1_through_8(source: str) -> dict:
             "plan": _ref(plan.ref),
             "review": _ref(review.ref),
             "decision": "approved",
+            "reviewer": PLAN_REVIEWER,
+            "author": {
+                "backend": plan_document["payload"]["author_provenance"]["backend"],
+                "model": plan_document["payload"]["author_provenance"]["model"],
+                "operation": plan_document["provenance"]["operation"],
+            },
         },
         "backends": [
             ancestry["stage4_backend"],
@@ -190,12 +212,15 @@ def build_stage_1_through_8(source: str) -> dict:
             ancestry["stage7_backend"],
         ],
         "verdicts": verdicts,
-        "counterexamples": verdict_payload["counterexample_refs"],
-        "assumptions": verdict_payload["assumptions_used"],
+        "admission_verdict": admission_verdict,
+        "grading_basis": grading["grading_basis"],
+        "counterexamples": counterexamples,
+        "assumptions": assumptions,
         "unresolved_holes": contract_doc["payload"]["unresolved_holes"],
         "residual_risk": verdict_payload["residual_risk"],
+        "requirement_residual_risk": {item["requirement_id"]: item["residual_risk"] for item in verdicts},
         "release_metadata": {"stage10": release_metadata()},
     }
-    return {"ancestry": ancestry, "verdicts": verdicts,
+    return {"ancestry": ancestry, "verdicts": verdicts, "admission_verdict": admission_verdict,
             "evidence_projection": evidence_projection,
             "release_metadata": evidence_projection["release_metadata"]}

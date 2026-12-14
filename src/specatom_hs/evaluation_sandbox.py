@@ -56,7 +56,8 @@ def run_metta_reference(source: str, timeout_seconds: int = 2) -> dict:
     """Execute generated MeTTa with the pinned Hyperon CLI under the same limits."""
     runtime_name = shutil.which(METTA_RUNTIME)
     if runtime_name is None:
-        raise RuntimeError(f"pinned MeTTa runtime is unavailable: {METTA_RUNTIME}")
+        from .toolchain import ToolchainError
+        raise ToolchainError(f"tool metta: pinned MeTTa runtime is unavailable: {METTA_RUNTIME}", tool="metta")
     runtime = Path(runtime_name).resolve()
     version = subprocess.run(
         (str(runtime), "--version"), stdin=subprocess.DEVNULL,

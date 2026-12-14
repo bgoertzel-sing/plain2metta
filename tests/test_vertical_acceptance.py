@@ -20,17 +20,27 @@ class VerticalAcceptanceTests(unittest.TestCase):
         self.assertIn("monotonicity", numerical["contract"])
         self.assertNotIn("tax", str(numerical).lower())
 
-    def test_relevant_mutants_meet_explicit_threshold_and_survivor_is_reviewed(self):
+    def test_mutation_report_says_declared_not_killed(self):
+        # The corpus labels mutants; nothing executes them (H0b).  The report
+        # must say so instead of presenting labels as kills.
         report = mutation_report()
-        self.assertEqual("8/8", report["kill_ratio"])
-        self.assertEqual(["M-A-MESSAGE"], [x["id"] for x in report["survivors"]])
+        self.assertEqual("declared", report["basis"])
+        self.assertIs(False, report["executed"])
+        self.assertNotIn("killed", report)
+        self.assertNotIn("kill_ratio", report)
+        self.assertEqual(8, report["relevant"])
+        self.assertEqual(8, report["declared_killed"])
+        self.assertEqual("8/8", report["declared_kill_ratio"])
+        self.assertEqual(["M-A-MESSAGE"], [x["id"] for x in report["declared_survivors"]])
+        self.assertIn("not executed", report["note"])
 
     def test_release_metadata_binds_the_validated_corpus_and_calibration(self):
         metadata = release_metadata()
         self.assertEqual("plain2metta-vertical-acceptance/v1", metadata["schema"])
         self.assertEqual("sha256:d1a795ad448a3aa0433b2c995b918c43d5e3ba90440ab302b656f14b6b72a8ee", metadata["content_hash"])
         self.assertEqual("plain2metta-r02-stage10-20260817", metadata["release_id"])
-        self.assertEqual("8/8", metadata["mutation_result"]["kill_ratio"])
+        self.assertEqual("8/8", metadata["mutation_result"]["declared_kill_ratio"])
+        self.assertEqual("declared", metadata["mutation_result"]["basis"])
         self.assertEqual("1", metadata["mutation_threshold"]["relevant_kill_ratio"])
 
     def test_valid_but_uncalibrated_corpus_bytes_fail_closed(self):

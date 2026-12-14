@@ -84,6 +84,31 @@ def _requirement_ids(source: str) -> tuple[str, ...]:
     return tuple(found)
 
 
+def requirement_text_map(source: str) -> dict[str, str]:
+    """Each explicit requirement ID mapped to its exact source line."""
+    return {
+        req: next(line.strip() for line in source.splitlines() if f"[id:{req}]" in line)
+        for req in _requirement_ids(source)
+    }
+
+
+def behavior_profile_for_source(source: str) -> _BehaviorProfile | None:
+    """The reviewed behavior profile whose requirement lines match exactly, if any."""
+    return _behavior_profile(requirement_text_map(source))
+
+
+def reference_logical_ir(source: str) -> LogicalIRDocument:
+    """The deterministic reference logical IR: one obligation per explicit requirement."""
+    requirement_ids = _requirement_ids(source)
+    test_ids = tuple(f"TEST-{index}" for index in range(1, len(requirement_ids) + 1))
+    return LogicalIRDocument(
+        "Evaluation", (TypeDeclaration("type.unit", "Unit", requirement_ids),),
+        tuple(Contract(f"contract.{req.lower()}", f"satisfy_{req.lower().replace('-', '_')}", (), "Unit", (), (), (), (req,), False) for req in requirement_ids),
+        tuple(RequirementObligation(req, (test_id,), (req,)) for req, test_id in zip(requirement_ids, test_ids)),
+        (), (),
+    )
+
+
 def _balanced_metta(text: str) -> bool:
     depth = 0
     for char in text:
@@ -103,10 +128,7 @@ def evaluate_plain(source: str, reviewer: str = "evaluation-reviewer") -> dict:
         raise ValueError("Plain input exceeds the 128 KiB evaluation limit")
 
     requirement_ids = _requirement_ids(source)
-    requirement_text = {
-        req: next(line.strip() for line in source.splitlines() if f"[id:{req}]" in line)
-        for req in requirement_ids
-    }
+    requirement_text = requirement_text_map(source)
     requirement_digests = tuple(sha256(requirement_text[req].encode("utf-8")).hexdigest() for req in requirement_ids)
     behavior = _behavior_profile(requirement_text)
     test_ids = tuple(f"TEST-{index}" for index in range(1, len(requirement_ids) + 1))
@@ -131,12 +153,7 @@ def evaluate_plain(source: str, reviewer: str = "evaluation-reviewer") -> dict:
     )
     project = submit_phase3_review(project, review)
 
-    document = LogicalIRDocument(
-        "Evaluation", (TypeDeclaration("type.unit", "Unit", requirement_ids),),
-        tuple(Contract(f"contract.{req.lower()}", f"satisfy_{req.lower().replace('-', '_')}", (), "Unit", (), (), (), (req,), False) for req in requirement_ids),
-        tuple(RequirementObligation(req, (test_id,), (req,)) for req, test_id in zip(requirement_ids, test_ids)),
-        (), (),
-    )
+    document = reference_logical_ir(source)
     project = add_logical_ir_document(project, document)
     logical = project.current(ArtifactKind.LOGICAL_IR)
     project = decide(project, logical.ref, ApprovalDecision.APPROVED, reviewer, "Reference IR inspected for evaluation")
