@@ -15,6 +15,11 @@ RUNTIME_TO_GRADE = {
     "python-hypothesis": "G4", "tla-tlc": "G5", "z3-smtlib": "G5",
     "lean4-kernel": "G5", "hyperon-metta": "G2", "python-reference": "G2",
 }
+# The authoring role of the plan an observation was checked against (H0c): a
+# hand-authored fixture is labelled as one, never as an independent oracle.
+ORACLE_ROLES = {"independent-validation-author": "independent oracle",
+                "fixture-validation-author": "fixture oracle"}
+DUAL_RUNTIMES = frozenset({"hyperon-metta", "python-reference"})
 
 
 def _ref(ref: ArtifactRef) -> dict[str, str]:
@@ -37,8 +42,8 @@ def normalize_observation(value: object) -> dict[str, Any]:
     fields = {"case_id", "actual", "expected", "matched", "oracle_id", "oracle_role"}
     if not isinstance(value, Mapping) or set(value) != fields:
         raise ValueError("runtime observation is malformed")
-    if value["oracle_role"] != "independent-validation-author":
-        raise ValueError("runtime observation lacks an independent oracle")
+    if value["oracle_role"] not in ORACLE_ROLES:
+        raise ValueError("runtime observation has an unknown oracle role")
     if not all(isinstance(value[key], str) and value[key].strip() for key in ("case_id", "oracle_id")):
         raise ValueError("runtime observation identity is invalid")
     if isinstance(value["actual"], float) or isinstance(value["expected"], float):
@@ -102,7 +107,12 @@ def compose_validation_verdict(
     payload = obligation_doc["payload"]
     if obligation.ref not in plan.upstream:
         raise ValueError("plan does not bind the exact obligation")
-    if not isinstance(evidence_refs, Sequence) or isinstance(evidence_refs, (str, bytes)) or not evidence_refs:
+    if not isinstance(evidence_refs, Sequence) or isinstance(evidence_refs, (str, bytes)):
+        raise ValueError("verdict requires runtime evidence")
+    # No evidence at all is admissible only when both dual runtimes are declared
+    # inapplicable (no implementation of the requirement exists to run).
+    declared = {item.get("runtime") for item in inapplicable_backends if isinstance(item, Mapping)}
+    if not evidence_refs and not DUAL_RUNTIMES <= declared:
         raise ValueError("verdict requires runtime evidence")
     records = [_runtime_record(project, ref) for ref in evidence_refs]
     if len({artifact.ref for artifact, _ in records}) != len(records):
@@ -135,9 +145,13 @@ def compose_validation_verdict(
         normalized[name] = [normalize_observation(item) for item in by_runtime[name]["observations"]]
     if dual:
         left, right = normalized["hyperon-metta"], normalized["python-reference"]
-        grades["G2"] = all(by_runtime[name]["exit_status"] == 0 for name in runtime_names)
-        failed_runs = [f'{name} exit {by_runtime[name]["exit_status"]}' for name in sorted(runtime_names)
-                       if by_runtime[name]["exit_status"] != 0]
+        # A run that exited 0 but still failed (runtime_failure, e.g. a MeTTa
+        # (Error ...) atom or a missing case) is a failed run as well.
+        failed_runs = [f'{name} exit {by_runtime[name]["exit_status"]}' if by_runtime[name]["exit_status"] != 0
+                       else f'{name}: {by_runtime[name]["runtime_failure"]}'
+                       for name in sorted(runtime_names)
+                       if by_runtime[name]["exit_status"] != 0 or "runtime_failure" in by_runtime[name]]
+        grades["G2"] = not failed_runs
         if failed_runs:
             # A runtime that did not run to completion gives no observations to
             # compare: that is missing evidence (unknown), not a divergence.
@@ -146,11 +160,17 @@ def compose_validation_verdict(
         elif left != right:
             status, reasons = "fail", ["cross-runtime divergence"]
         elif any(not item["matched"] for item in left):
-            status, reasons = "fail", ["wrong output against independent oracle"]
+            roles = sorted({ORACLE_ROLES[item["oracle_role"]] for item in left})
+            status, reasons = "fail", ["wrong output against " + " and ".join(roles)]
         elif grades["G2"]:
             grades["G3"] = True
     elif status == "pass":
-        status, reasons = "unknown", ["missing dual-runtime evidence"]
+        lone_failures = [f'{name} exit {by_runtime[name]["exit_status"]}' if by_runtime[name]["exit_status"] != 0
+                         else f'{name}: {by_runtime[name]["runtime_failure"]}'
+                         for name in sorted(runtime_names & by_runtime.keys())
+                         if by_runtime[name]["exit_status"] != 0 or "runtime_failure" in by_runtime[name]]
+        status, reasons = "unknown", ["missing dual-runtime evidence"] + (
+            ["runtime execution failed: " + ", ".join(lone_failures)] if lone_failures else [])
 
     hypothesis = by_runtime.get("python-hypothesis")
     if hypothesis is not None:

@@ -177,7 +177,7 @@ class EvaluationWebTests(unittest.TestCase):
         self.assertEqual({verdict["requirement_id"]: verdict["residual_risk"] for verdict in payload["verdicts"]},
                          projection["requirement_residual_risk"])
 
-    def test_forecast_returns_four_requirement_verdicts_each_g0_to_g3_from_evidence(self):
+    def test_forecast_returns_four_requirement_verdicts_below_g3_where_programs_lack_functions(self):
         source = (Path(__file__).resolve().parents[1] / "examples/evaluation/03_forecast.plain").read_text()
         response = self.client.post("/api/evaluate", json={"text": source})
         self.assertEqual(200, response.status_code, response.get_json())
@@ -186,17 +186,22 @@ class EvaluationWebTests(unittest.TestCase):
         self.assertEqual(["FORECAST-1", "FORECAST-2", "FORECAST-3", "FORECAST-4"],
                          [verdict["requirement_id"] for verdict in verdicts])
         self.assertEqual(4, len({verdict["obligation_ref"]["artifact_id"] for verdict in verdicts}))
+        # H0c: the forecast programs define eligible-train (MeTTa) and nothing
+        # else, so FORECAST-1 has MeTTa evidence only and FORECAST-2..4 none.
+        evidence_counts = {"FORECAST-1": 1, "FORECAST-2": 0, "FORECAST-3": 0, "FORECAST-4": 0}
+        self.assertFalse(payload["consistency"]["agree"])
         for verdict in verdicts:
-            self.assertEqual("pass", verdict["status"], verdict["residual_risk"])
-            self.assertEqual({"G0": True, "G1": True, "G2": True, "G3": True, "G4": False, "G5": False, "G6": False},
+            self.assertEqual("unknown", verdict["status"], verdict["residual_risk"])
+            self.assertEqual({"G0": True, "G1": True, "G2": False, "G3": False, "G4": False, "G5": False, "G6": False},
                              verdict["grade_achieved"]["vector"])
-            self.assertEqual(2, len(verdict["runtime_evidence_refs"]))
+            self.assertIn("python-reference inapplicable", verdict["residual_risk"])
+            self.assertEqual(evidence_counts[verdict["requirement_id"]], len(verdict["runtime_evidence_refs"]))
             span = verdict["source_span"]
             self.assertIn("[id:%s]" % verdict["requirement_id"],
                           source.encode()[span["start_byte"]:span["end_byte"]].decode())
 
     def test_metta_failure_in_requirement_chain_gives_unknown_with_g2_false(self):
-        source = (Path(__file__).resolve().parents[1] / "examples/evaluation/03_forecast.plain").read_text()
+        source = (Path(__file__).resolve().parents[1] / "examples/evaluation/02_task_list.plain").read_text()
         panic = {"exit_code": -6, "stdout": "", "stderr": "panicked at lib/src/metta/runner/environment.rs:289:54",
                  "duration_ms": 1, "runtime": "hyperon-cli", "runtime_version": "0.2.10", "runtime_path": "metta",
                  "limits": {"cpu_seconds": 2, "memory_mib": 128, "file_mib": 1, "processes": 1, "timeout_seconds": 2}}
@@ -204,9 +209,10 @@ class EvaluationWebTests(unittest.TestCase):
             response = self.client.post("/api/evaluate", json={"text": source})
         self.assertEqual(200, response.status_code, response.get_json())
         verdicts = response.get_json()["verdicts"]
-        self.assertEqual(4, len(verdicts))
+        self.assertEqual(3, len(verdicts))
         for verdict in verdicts:
             self.assertEqual("unknown", verdict["status"])
+            self.assertIn("hyperon-metta exit -6", verdict["residual_risk"])
             self.assertFalse(verdict["grade_achieved"]["vector"]["G2"])
             self.assertFalse(verdict["grade_achieved"]["vector"]["G3"])
 

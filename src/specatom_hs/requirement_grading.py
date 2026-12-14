@@ -1,4 +1,4 @@
-"""Per-requirement grading of the admitted evaluation examples (H0b).
+"""Per-requirement grading of the admitted evaluation examples (H0b, H0c).
 
 Each requirement of the reference logical IR gets its own graded chain:
 
@@ -14,13 +14,22 @@ project it composes).
 
 What the evidence is about, stated plainly:
 * the plan is a hand-authored fixture (evaluation_requirement_checks.json,
-  "plan_fixture"), not an independently authored plan;
+  "plan_fixture"), not an independently authored plan; every observation
+  carries the plan's role, fixture-validation-author;
 * the implementations are the reviewed profile programs from
-  evaluation_profiles.json plus the H0b harness ("harness"), which adds
-  support definitions where a profile program did not implement a requirement.
+  evaluation_profiles.json, unchanged.  The harness only adds call expressions
+  and MeTTa projection observers; load_requirement_checks refuses a call that
+  does not invoke a function the profile program defines, and an observer
+  that does more than project a field out of a constructor the program builds.
+  Where the program defines no function for a requirement in a runtime, that
+  runtime is recorded as inapplicable and the verdict cannot reach G3;
+* a MeTTa run that exits 0 but prints an (Error ...) atom, nothing, several
+  results for a case, or misses a case is a runtime failure on the evidence
+  (runtime_failure), so the verdict is unknown with G2 false.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 from functools import lru_cache
@@ -29,7 +38,7 @@ from typing import Any, Callable, Mapping
 
 from .dual_runtime import run_approved_dual_runtime
 from . import evaluation_sandbox
-from .evaluation import behavior_profile_for_source, reference_logical_ir
+from .evaluation import _profiles, behavior_profile_for_source, reference_logical_ir
 from .phase3_review import Phase3Decision, Phase3ReviewLog
 from .projects import ApprovalDecision, ArtifactKind, add_artifact, add_semantic_artifact, create_project, submit_phase3_review
 from .semantic_artifacts import build_semantic_artifact
@@ -41,37 +50,127 @@ from .validation_plan import (
 from .verdict_composition import compose_validation_verdict
 
 CHECKS_PATH = Path(__file__).with_name("evaluation_requirement_checks.json")
-CHECKS_SCHEMA = "plain2metta-evaluation-requirement-checks/v1"
+CHECKS_SCHEMA = "plain2metta-evaluation-requirement-checks/v2"
 PLAN_BACKEND = "deterministic-plan-fixture"
 PLAN_MODEL = "hand-authored-fixture-v1"
 PLAN_OPERATION = "fixture-validation-author"
 PLAN_REVIEWER = "fixture-plan-reviewer"
 GRADING_BASIS = (
     "Each requirement verdict is composed by compose_validation_verdict from MeTTa (Hyperon CLI) and "
-    "Python runs of the reference implementations against that requirement's plan cases. The plan is a "
-    "hand-authored fixture, not an independent author; the implementations are the reviewed profile "
-    "programs plus the H0b requirement harness. G4-G6 stay false because no property, formal or "
-    "proof evidence about the requirement exists; the Stage 4-7 backends grade only the admission obligation."
+    "Python runs of the reviewed profile programs against that requirement's plan cases. The plan is a "
+    "hand-authored fixture, not an independent author. The harness only calls functions the profile "
+    "programs define (plus MeTTa field projections); where a program defines no function for a "
+    "requirement, that runtime is inapplicable and the verdict stays below G3. G4-G6 stay false because "
+    "no property, formal or proof evidence about the requirement exists; the Stage 4-7 backends grade "
+    "only the admission obligation."
 )
+RUNTIME_NAMES = {"metta": "hyperon-metta", "python": "python-reference"}
+PYTHON_BUILTINS = frozenset({"len"})
 _STAMP = "2026-12-14T00:00:00Z"
 _OBS = re.compile(r'\[\(Obs ("(?:[^"\\]|\\.)*") (.+)\)\]\Z')
 _INT = re.compile(r"-?[0-9]+\Z")
+_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+_METTA_DEF = re.compile(r"\(=\s*\(([^\s()\"]+)")
+_METTA_HEAD = re.compile(r"\(\s*([^\s()\"]+)")
+# An observer projects a field out of a constructor the program builds, or tags
+# which constructor it is: (= (obs (Ctor $a $b)) $a) or (= (obs (Ctor $a)) "tag").
+_OBSERVER = re.compile(r'\(= \(([\w-]+) \(([A-Z][\w-]*)((?: \$[\w-]+)+)\)\) (\$[\w-]+|"[\w-]*")\)\Z')
 
 # Resolved at call time so tests can substitute a runtime.
 run_metta_reference = evaluation_sandbox.run_metta_reference
 run_python_reference = evaluation_sandbox.run_python_reference
 
 
-@lru_cache(maxsize=1)
-def load_requirement_checks() -> dict[str, Any]:
-    raw = json.loads(CHECKS_PATH.read_text(encoding="utf-8"))
+def metta_program_functions(program: str) -> frozenset[str]:
+    """Function names the MeTTa program defines with (= (name ...) ...)."""
+    return frozenset(_METTA_DEF.findall(_STRING.sub('""', program)))
+
+
+def python_program_functions(program: str) -> frozenset[str]:
+    """Top-level functions of the Python program, except its main() driver."""
+    return frozenset(node.name for node in ast.parse(program).body
+                     if isinstance(node, ast.FunctionDef) and node.name != "main")
+
+
+def _observers(text: str, program: str, defined: frozenset[str], label: str) -> frozenset[str]:
+    names = set()
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        match = _OBSERVER.fullmatch(line.strip())
+        if match is None:
+            raise ValueError(f"{label}: MeTTa observer is not a field projection: {line[:80]}")
+        name, constructor, variables, result = match.groups()
+        variables = variables.split()
+        if (result.startswith("$") and result not in variables) or len(set(variables)) != len(variables):
+            raise ValueError(f"{label}: MeTTa observer {name} does not project a constructor field")
+        if name in defined or constructor in defined:
+            raise ValueError(f"{label}: MeTTa observer {name} redefines a program function")
+        if "(" + constructor + " " not in _STRING.sub('""', program):
+            raise ValueError(f"{label}: MeTTa observer {name} projects {constructor}, which the program never builds")
+        names.add(name)
+    return frozenset(names)
+
+
+def _metta_call_functions(expression: str, defined: frozenset[str], observers: frozenset[str], label: str) -> frozenset[str]:
+    heads = _METTA_HEAD.findall(_STRING.sub('""', expression))
+    unknown = sorted(set(heads) - defined - observers)
+    if unknown:
+        raise ValueError(f"{label}: MeTTa call uses {', '.join(unknown)}, not defined by the reviewed profile program")
+    called = frozenset(heads) & defined
+    if not called:
+        raise ValueError(f"{label}: MeTTa call invokes no function defined by the reviewed profile program")
+    return called
+
+
+def _python_call_functions(expression: str, defined: frozenset[str], label: str) -> frozenset[str]:
+    tree = ast.parse(expression, mode="eval")
+    allowed = (ast.Expression, ast.Call, ast.Name, ast.Constant, ast.Subscript, ast.Load)
+    called = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, allowed) and type(node).__name__ != "Index":
+            raise ValueError(f"{label}: Python call uses {type(node).__name__}, which a harness call may not")
+        if isinstance(node, ast.Name) and node.id not in defined | PYTHON_BUILTINS:
+            raise ValueError(f"{label}: Python call uses {node.id}, not defined by the reviewed profile program")
+        if isinstance(node, ast.Call):
+            if not isinstance(node.func, ast.Name):
+                raise ValueError(f"{label}: Python call target is not a plain function name")
+            if node.func.id in defined:
+                called.add(node.func.id)
+    if not called:
+        raise ValueError(f"{label}: Python call invokes no function defined by the reviewed profile program")
+    return frozenset(called)
+
+
+def _call_functions(name: str, profile, harness: Mapping[str, Any]) -> dict[str, dict[str, frozenset[str]]]:
+    metta_defined = metta_program_functions("".join(
+        line + "\n" for line in profile.metta.splitlines() if not line.lstrip().startswith("!")))
+    python_defined = python_program_functions(profile.python)
+    observers = _observers(harness["metta_observers"], profile.metta, metta_defined, name)
+    result = {}
+    for case_id, call in harness["calls"].items():
+        label = f"{name} {case_id}"
+        result[case_id] = {
+            "metta": frozenset() if call["metta"] is None
+            else _metta_call_functions(call["metta"], metta_defined, observers, label),
+            "python": frozenset() if call["python"] is None
+            else _python_call_functions(call["python"], python_defined, label),
+        }
+    return result
+
+
+def validate_requirement_checks(raw: Any) -> dict[str, Any]:
+    """Refuse a check artifact whose harness implements behaviour itself."""
     if not isinstance(raw, dict) or set(raw) != {"schema", "description", "profiles"} or raw["schema"] != CHECKS_SCHEMA:
         raise ValueError("unsupported requirement-check artifact")
+    programs = {profile.name: profile for profile in _profiles()}
     for name, profile in raw["profiles"].items():
         if not isinstance(profile, dict) or set(profile) != {"plan_fixture", "harness"}:
             raise ValueError(f"malformed requirement checks for profile {name}")
+        if name not in programs:
+            raise ValueError(f"requirement checks name an unknown profile {name}")
         harness = profile["harness"]
-        if set(harness) != {"metta_support", "python_support", "calls"}:
+        if not isinstance(harness, dict) or set(harness) != {"metta_observers", "calls"} or not isinstance(harness["metta_observers"], str):
             raise ValueError(f"malformed requirement harness for profile {name}")
         cases = []
         for requirement, items in profile["plan_fixture"].items():
@@ -84,9 +183,28 @@ def load_requirement_checks() -> dict[str, Any]:
         if len(cases) != len(set(cases)) or set(cases) != set(harness["calls"]):
             raise ValueError(f"plan cases and harness calls differ for profile {name}")
         for call in harness["calls"].values():
-            if set(call) != {"metta", "python"}:
+            if not isinstance(call, dict) or set(call) != {"metta", "python"} or any(
+                    value is not None and (not isinstance(value, str) or not value.strip()) for value in call.values()):
                 raise ValueError(f"malformed harness call for profile {name}")
+        for requirement, items in profile["plan_fixture"].items():
+            for runtime in ("metta", "python"):
+                present = {harness["calls"][item["case_id"]][runtime] is not None for item in items}
+                if len(present) != 1:
+                    raise ValueError(f"{name} {requirement}: {runtime} calls cover some plan cases but not all")
+        _call_functions(name, programs[name], harness)
     return raw
+
+
+@lru_cache(maxsize=1)
+def load_requirement_checks() -> dict[str, Any]:
+    return validate_requirement_checks(json.loads(CHECKS_PATH.read_text(encoding="utf-8")))
+
+
+def harness_program_functions(profile_name: str) -> dict[str, dict[str, frozenset[str]]]:
+    """For each plan case, the program-defined functions each runtime's call invokes."""
+    programs = {profile.name: profile for profile in _profiles()}
+    return _call_functions(profile_name, programs[profile_name],
+                           load_requirement_checks()["profiles"][profile_name]["harness"])
 
 
 def _metta_value(text: str) -> Any:
@@ -122,11 +240,39 @@ def metta_observation_lines(stdout: str) -> str:
     return "".join(line + "\n" for line in lines)
 
 
-def _metta_observing(runner: Callable[..., Mapping[str, Any]]) -> Callable[[str], dict[str, Any]]:
+def metta_output_failure(stdout: str, case_ids: list[str]) -> str | None:
+    """Why a MeTTa run that exited 0 still gave no usable observations, or None.
+
+    Hyperon reports type and reduction errors as (Error ...) atoms with exit
+    status 0; no output, several results for one query, and a missing case also
+    exit 0.  Each is a runtime failure, never an observation to compare.
+    """
+    for line in stdout.splitlines():
+        if "(Error " in line:
+            return "MeTTa reported an error atom with exit 0: " + line.strip()[:200]
+    try:
+        lines = metta_observation_lines(stdout)
+    except ValueError as error:
+        return str(error) + " (exit 0)"
+    seen = [json.loads(line)["case_id"] for line in lines.splitlines()]
+    missing = [case for case in case_ids if case not in seen]
+    if missing:
+        return "MeTTa omitted plan case(s) with exit 0: " + ", ".join(missing)
+    extra = sorted({case for case in seen if case not in case_ids or seen.count(case) > 1})
+    if extra:
+        return "MeTTa printed unplanned or repeated case(s) with exit 0: " + ", ".join(extra)
+    return None
+
+
+def _metta_observing(runner: Callable[..., Mapping[str, Any]], case_ids: list[str]) -> Callable[[str], dict[str, Any]]:
     def run(program: str) -> dict[str, Any]:
         result = dict(runner(program))
         if result.get("exit_code") == 0:
-            result["stdout"] = metta_observation_lines(result.get("stdout", ""))
+            failure = metta_output_failure(result.get("stdout", ""), case_ids)
+            if failure is None:
+                result["stdout"] = metta_observation_lines(result.get("stdout", ""))
+            else:
+                result["runtime_failure"] = failure
         return result
     return run
 
@@ -154,13 +300,14 @@ def _metta_program(profile_metta: str, harness: Mapping[str, Any], case_ids: lis
     # checked by the legacy byte-exact comparison in evaluation.py.
     definitions = "".join(line + "\n" for line in profile_metta.splitlines() if not line.lstrip().startswith("!"))
     queries = "".join("!(Obs %s %s)\n" % (json.dumps(case_id), harness["calls"][case_id]["metta"]) for case_id in case_ids)
-    return "; reviewed profile definitions\n" + definitions + "; H0b requirement harness\n" + harness["metta_support"] + queries
+    return ("; reviewed profile definitions\n" + definitions
+            + "; requirement call harness: field observers and calls only\n" + harness["metta_observers"] + queries)
 
 
 def _python_program(profile_python: str, harness: Mapping[str, Any], case_ids: list[str]) -> str:
     calls = "".join("    (%r, lambda: %s),\n" % (case_id, harness["calls"][case_id]["python"]) for case_id in case_ids)
     return ("import json\n# reviewed profile definitions\n" + profile_python
-            + "# H0b requirement harness\n" + harness["python_support"]
+            + "# requirement call harness: calls only\n"
             + "_CASES = [\n" + calls + "]\n"
             + "for _case_id, _thunk in _CASES:\n"
             + "    print(json.dumps({'case_id': _case_id, 'actual': _thunk()}, sort_keys=True))\n")
@@ -247,14 +394,28 @@ def _grade_one(source, logical, span, cases, profile, harness, metta_runner, pyt
                                                      "Plan fixture cases match the requirement clause", _STAMP))
     review = project.current(ArtifactKind.VALIDATION_PLAN_REVIEW)
     before = {item.artifact_id for item in project.artifacts if item.kind is ArtifactKind.RUNTIME_EVIDENCE}
-    project = run_approved_dual_runtime(
-        project, python_source=_python_program(profile.python, harness, case_ids),
-        metta_source=_metta_program(profile.metta, harness, case_ids), timestamp=_STAMP,
-        python_runner=python_runner, metta_runner=_metta_observing(metta_runner))
+    # A runtime runs only where its profile program defines a function for this
+    # requirement (validate_requirement_checks makes coverage all-or-nothing).
+    applicable = {runtime: all(harness["calls"][case_id][runtime] is not None for case_id in case_ids)
+                  for runtime in RUNTIME_NAMES}
+    inapplicable = [{"runtime": RUNTIME_NAMES[runtime],
+                     "justification": "the reviewed profile program defines no %s function for %s, so no %s "
+                                      "evidence about the requirement exists" % (
+                                          "MeTTa" if runtime == "metta" else "Python", requirement,
+                                          "MeTTa" if runtime == "metta" else "Python")}
+                    for runtime in RUNTIME_NAMES if not applicable[runtime]]
+    if any(applicable.values()):
+        project = run_approved_dual_runtime(
+            project,
+            python_source=_python_program(profile.python, harness, case_ids) if applicable["python"] else None,
+            metta_source=_metta_program(profile.metta, harness, case_ids) if applicable["metta"] else None,
+            timestamp=_STAMP, python_runner=python_runner,
+            metta_runner=_metta_observing(metta_runner, case_ids))
     evidence = [item for item in project.artifacts
                 if item.kind is ArtifactKind.RUNTIME_EVIDENCE and item.artifact_id not in before]
     project = compose_validation_verdict(project, _ref(obligation.ref), _ref(contract.ref),
-                                         [_ref(item.ref) for item in evidence], timestamp=_STAMP)
+                                         [_ref(item.ref) for item in evidence], timestamp=_STAMP,
+                                         inapplicable_backends=inapplicable)
     verdict = project.current(ArtifactKind.VALIDATION_VERDICT)
     verdict_payload = json.loads(verdict.content)["payload"]
     return {

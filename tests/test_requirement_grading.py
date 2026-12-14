@@ -70,9 +70,11 @@ class RequirementGradingTests(unittest.TestCase):
             self.assertEqual("G3", payload["required_grade"])
         self.assertEqual(4, len(obligation_ids))
 
-    def test_forecast_requirement_verdicts_reach_g3_from_dual_runtime_evidence(self):
-        chains = self.forecast["chains"]
-        self.assertEqual(4, len(chains))
+    def test_task_list_requirement_verdicts_reach_g3_from_dual_runtime_evidence(self):
+        # H0c: the forecast example no longer reaches G3 (its programs define no
+        # function for most requirements); the evidence shape is checked on 02.
+        chains = grade_requirements(source("02_task_list"))["chains"]
+        self.assertEqual(3, len(chains))
         for chain in chains:
             with self.subTest(requirement=chain["requirement_id"]):
                 verdict = chain["verdict"]
@@ -91,7 +93,7 @@ class RequirementGradingTests(unittest.TestCase):
                 self.assertEqual(len(evidence), len(verdict["runtime_evidence_refs"]))
 
     def test_metta_runtime_failure_gives_unknown_with_g2_false(self):
-        result = grade_requirements(source("03_forecast"), metta_runner=metta_panic)
+        result = grade_requirements(source("02_task_list"), metta_runner=metta_panic)
         for chain in result["chains"]:
             with self.subTest(requirement=chain["requirement_id"]):
                 verdict = chain["verdict"]
@@ -101,35 +103,35 @@ class RequirementGradingTests(unittest.TestCase):
                 self.assertIn("hyperon-metta exit -6", verdict["residual_risk"])
 
     def test_one_wrong_metta_definition_fails_only_its_requirement(self):
-        def wrong_delta(program, timeout_seconds=2):
-            return run_metta_reference(program.replace("(- $forecast $baseline)", "(+ $forecast $baseline)"),
+        def wrong_reason(program, timeout_seconds=2):
+            return run_metta_reference(program.replace('(Rejected "missing-name")', '(Rejected "no-name")'),
                                        timeout_seconds=timeout_seconds)
-        chains = by_requirement(grade_requirements(source("03_forecast"), metta_runner=wrong_delta))
-        self.assertEqual("fail", chains["FORECAST-3"]["verdict"]["status"])
-        self.assertIn("cross-runtime divergence", chains["FORECAST-3"]["verdict"]["residual_risk"])
-        self.assertTrue(chains["FORECAST-3"]["verdict"]["grade_achieved"]["vector"]["G2"])
-        self.assertFalse(chains["FORECAST-3"]["verdict"]["grade_achieved"]["vector"]["G3"])
-        for requirement in ("FORECAST-1", "FORECAST-2", "FORECAST-4"):
+        chains = by_requirement(grade_requirements(source("02_task_list"), metta_runner=wrong_reason))
+        self.assertEqual("fail", chains["TASK-2"]["verdict"]["status"])
+        self.assertIn("cross-runtime divergence", chains["TASK-2"]["verdict"]["residual_risk"])
+        self.assertTrue(chains["TASK-2"]["verdict"]["grade_achieved"]["vector"]["G2"])
+        self.assertFalse(chains["TASK-2"]["verdict"]["grade_achieved"]["vector"]["G3"])
+        for requirement in ("TASK-1", "TASK-3"):
             self.assertEqual(G0_TO_G3, chains[requirement]["verdict"]["grade_achieved"]["vector"])
 
     def test_both_runtimes_agreeing_on_a_wrong_answer_fail_against_the_plan(self):
-        def lenient_metta(program, timeout_seconds=2):
-            return run_metta_reference(program.replace("(< $time $start)", "(<= $time $start)"),
+        def fixed_owner_metta(program, timeout_seconds=2):
+            return run_metta_reference(program.replace('(StoredTask $name $owner)))', '(StoredTask $name "alice")))'),
                                        timeout_seconds=timeout_seconds)
 
-        def lenient_python(program, timeout_seconds=2):
-            return run_python_reference(program.replace("return time < start", "return time <= start"),
+        def fixed_owner_python(program, timeout_seconds=2):
+            return run_python_reference(program.replace("'owner':owner}", "'owner':'alice'}"),
                                         timeout_seconds=timeout_seconds)
-        chains = by_requirement(grade_requirements(source("03_forecast"), metta_runner=lenient_metta,
-                                                   python_runner=lenient_python))
-        verdict = chains["FORECAST-1"]["verdict"]
+        chains = by_requirement(grade_requirements(source("02_task_list"), metta_runner=fixed_owner_metta,
+                                                   python_runner=fixed_owner_python))
+        verdict = chains["TASK-3"]["verdict"]
         self.assertEqual("fail", verdict["status"])
-        self.assertIn("wrong output against independent oracle", verdict["residual_risk"])
+        self.assertIn("wrong output against fixture oracle", verdict["residual_risk"])
         self.assertFalse(verdict["grade_achieved"]["vector"]["G3"])
-        for requirement in ("FORECAST-2", "FORECAST-3", "FORECAST-4"):
+        for requirement in ("TASK-1", "TASK-2"):
             self.assertEqual("pass", chains[requirement]["verdict"]["status"])
 
-    def test_greeting_and_task_list_grade_every_requirement(self):
+    def test_greeting_and_task_list_grade_every_requirement_to_g3(self):
         for name in ("01_greeting", "02_task_list"):
             chains = grade_requirements(source(name))["chains"]
             self.assertEqual(REQUIREMENTS[name], [chain["requirement_id"] for chain in chains])

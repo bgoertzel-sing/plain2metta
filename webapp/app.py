@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from flask import Flask, Response, jsonify, render_template, request
 from specatom_hs.evaluation import evaluate_plain
-from specatom_hs.evaluation_vertical import build_stage_1_through_8
+from specatom_hs.evaluation_vertical import build_stage_1_through_8, reconcile_legacy_and_requirements
 from specatom_hs.toolchain import ToolchainError
 
 app = Flask(__name__)
@@ -70,7 +70,9 @@ def evaluate():
         vertical = build_stage_1_through_8(text)
         payload = evaluate_plain(text)
         payload.update(vertical)
-        return jsonify(payload)
+        # The legacy check and the requirement verdicts come from separate runs;
+        # a disagreement is reported and caps every requirement at G2.
+        return jsonify(reconcile_legacy_and_requirements(payload))
     except subprocess.TimeoutExpired:
         return jsonify(error="evaluation backend timed out"), 422
     except ToolchainError as error:

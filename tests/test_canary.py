@@ -60,13 +60,26 @@ class CanaryTests(unittest.TestCase):
                 self.assertEqual([], check_response(name, self.live[name]))
 
     def test_canary_rejects_a_response_whose_keys_are_present_but_grades_differ(self):
-        payload = copy.deepcopy(self.live["03_forecast"])
+        payload = copy.deepcopy(self.live["02_task_list"])
         payload["evidence_projection"]["verdicts"][2]["grade_achieved"]["vector"]["G3"] = False
         payload["evidence_projection"]["verdicts"][2]["status"] = "unknown"
         self.assertTrue(old_key_only_canary(payload))
+        problems = check_response("02_task_list", payload)
+        self.assertTrue(any("TASK-3" in item and "G3" in item for item in problems), problems)
+        self.assertTrue(any("TASK-3" in item and "status" in item for item in problems), problems)
+
+    def test_canary_rejects_forecast_g3_without_program_functions(self):
+        # H0c: a forecast requirement claiming G3 (the H0b stub-harness result) is refused.
+        payload = copy.deepcopy(self.live["03_forecast"])
+        payload["evidence_projection"]["verdicts"][1]["grade_achieved"]["vector"].update(G2=True, G3=True)
+        payload["evidence_projection"]["verdicts"][1]["status"] = "pass"
         problems = check_response("03_forecast", payload)
-        self.assertTrue(any("FORECAST-3" in item and "G3" in item for item in problems), problems)
-        self.assertTrue(any("FORECAST-3" in item and "status" in item for item in problems), problems)
+        self.assertTrue(any("FORECAST-2" in item and "G3" in item for item in problems), problems)
+
+    def test_canary_requires_the_consistency_block(self):
+        payload = copy.deepcopy(self.live["01_greeting"])
+        del payload["consistency"]
+        self.assertTrue(any("consistency.agree" in item for item in check_response("01_greeting", payload)))
 
     def test_canary_rejects_missing_or_extra_requirement_verdicts(self):
         payload = copy.deepcopy(self.live["02_task_list"])
