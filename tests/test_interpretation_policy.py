@@ -131,3 +131,31 @@ class DispatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReceiptReadingAndForgeryTests(unittest.TestCase):
+    """H1.2b findings 2 and 3."""
+
+    def setUp(self):
+        self.pol = ip.load_policy_file(ip.DEFAULT_POLICY_PATH)
+        self.tr = _trace()
+        self.move = self.tr["moves"][0]
+
+    def _r(self, tr=None):
+        return ip.build_receipt(trace=tr or self.tr, policy=self.pol, move_id=self.move["move_id"],
+                                proposed_by="legacy-profile-reexpression", skeptic={"budget": 0, "attacks": []})
+
+    def test_f2_receipt_records_reading_hash(self):
+        r = self._r()
+        self.assertEqual(r["reading_hash"], it.content_hash(self.move["reading"]))
+
+    def test_f2_reading_hash_mismatch_is_stale(self):
+        r = self._r()
+        r["reading_hash"] = it.content_hash({"other": "reading"})
+        r["receipt_id"] = ip.receipt_id(r)
+        _code(self, lambda: ip.validate_receipt(r, trace=self.tr, policy=self.pol), "stale_ref")
+
+    def test_f3_forged_trace_is_refused(self):
+        forged = copy.deepcopy(self.tr)
+        forged["producer"]["version"] = "forged"  # shape-valid edit; trace_id no longer matches content
+        _code(self, lambda: self._r(forged), "hash_mismatch")

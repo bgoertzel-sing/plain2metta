@@ -22,7 +22,7 @@ POLICY_FIELDS = {"schema", "policy_id", "version", "review", "question_budget", 
 REVIEW_FIELDS = {"procedure", "approved_by", "approved_at"}
 ROW_FIELDS = {"risk", "sinks", "auto_commit", "min_families", "min_skeptic_budget"}
 RECEIPT_FIELDS = {"schema", "receipt_id", "trace_id", "trace_ref", "move_id", "clause_id", "proposed_by",
-                  "families_concurred", "skeptic", "settled_by", "policy_ref"}
+                  "families_concurred", "skeptic", "settled_by", "policy_ref", "reading_hash"}
 SKEPTIC_FIELDS = {"budget", "attacks"}
 QUESTION_FIELDS = {"question_id", "move_id", "clause_id", "text", "alternatives", "rank"}
 ANSWER_FIELDS = {"question_id", "move_id", "choice", "answered_by", "answered_at", "trace_ref"}
@@ -156,13 +156,20 @@ def _move(trace: Mapping[str, Any], move_id: str) -> Mapping[str, Any]:
 
 def build_receipt(*, trace: Mapping[str, Any], policy: Mapping[str, Any], move_id: str,
                   proposed_by: str, skeptic: Mapping[str, Any]) -> dict[str, Any]:
+    try:  # H1.2b finding 3: refuse a forged or malformed trace before recording it
+        it.validate_trace(trace)
+    except PolicyError:
+        raise
+    except it.TraceError as exc:
+        _fail(exc.code, f"build_receipt refuses trace: {exc}")
     move = _move(trace, move_id)
     gate_move(policy, move)
     doc = {"schema": RECEIPT_SCHEMA, "trace_id": trace["trace_id"], "trace_ref": trace_ref(trace),
            "move_id": move_id, "clause_id": move["clause_id"], "proposed_by": proposed_by,
            "families_concurred": list(move["families"]), "skeptic": copy.deepcopy(dict(skeptic)),
            "settled_by": {"sink": move["sink"], "settlement": copy.deepcopy(move["settlement"])},
-           "policy_ref": {"policy_id": policy["policy_id"], "version": policy["version"]}}
+           "policy_ref": {"policy_id": policy["policy_id"], "version": policy["version"]},
+           "reading_hash": it.content_hash(move["reading"])}  # H1.2b finding 2
     doc["receipt_id"] = receipt_id(doc)
     validate_receipt(doc, trace=trace, policy=policy)
     return doc
@@ -181,6 +188,8 @@ def validate_receipt(document: object, *, trace: Mapping[str, Any] | None = None
         _text(doc[k], k)
     if not isinstance(doc["trace_ref"], str) or not it._HASH.match(doc["trace_ref"]):
         _fail("malformed", "trace_ref must be sha256:<64 hex>")
+    if not isinstance(doc["reading_hash"], str) or not it._HASH.match(doc["reading_hash"]):
+        _fail("malformed", "reading_hash must be sha256:<64 hex>")
     fams = doc["families_concurred"]
     if not isinstance(fams, list) or not fams:
         _fail("malformed", "families_concurred must be a non-empty list")
@@ -200,7 +209,8 @@ def validate_receipt(document: object, *, trace: Mapping[str, Any] | None = None
             _fail("stale_ref", "receipt refers to a different trace")
         move = _move(trace, doc["move_id"])
         if (move["clause_id"] != doc["clause_id"] or move["sink"] != sb["sink"]
-                or move["settlement"] != sb["settlement"] or list(move["families"]) != fams):
+                or move["settlement"] != sb["settlement"] or list(move["families"]) != fams
+                or it.content_hash(move["reading"]) != doc["reading_hash"]):
             _fail("stale_ref", "receipt disagrees with the move it records")
     if policy is not None and (pr["policy_id"], pr["version"]) != (policy["policy_id"], policy["version"]):
         _fail("stale_ref", "receipt refers to a different policy table")
