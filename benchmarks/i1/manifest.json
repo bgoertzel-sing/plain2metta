@@ -1,0 +1,52 @@
+{
+  "version": "i1-starter-v2",
+  "benchmark": "I1",
+  "documents": [
+    {
+      "id": "D1",
+      "title": "Order quote calculator",
+      "path": "benchmarks/i1/corpus/D1.md",
+      "sha256": "bfeb38dc8693b3e41258086d31071df2af66ab472eb3f1f3d1f307e84baae7e5",
+      "requirement_count": 16
+    },
+    {
+      "id": "D2",
+      "title": "Freezer sample registry",
+      "path": "benchmarks/i1/corpus/D2.md",
+      "sha256": "50afccb5d6a91bf4727b90981d278281adad9965bdf959ea1fdb176bfa75119c",
+      "requirement_count": 20
+    },
+    {
+      "id": "D3",
+      "title": "Daily store revenue reports",
+      "path": "benchmarks/i1/corpus/D3.md",
+      "sha256": "ef08a26b671baaf3038e28f00a0a2f9c784cb2b17ef715b5274f5f5a8a685fb7",
+      "requirement_count": 18
+    },
+    {
+      "id": "D4",
+      "title": "Client portal document access",
+      "path": "benchmarks/i1/corpus/D4.md",
+      "sha256": "33fcba3bbcd896875285139a7c6126c6698ac49f8ce41f93206ced125e95b50a",
+      "requirement_count": 18
+    },
+    {
+      "id": "D5",
+      "title": "Expense reimbursement workflow",
+      "path": "benchmarks/i1/corpus/D5.md",
+      "sha256": "ac8329a2dc1fe9858de92fadbc03d6b039c8a8f3669e1b6bbe1d8b49b6c3ef5b",
+      "requirement_count": 19
+    }
+  ],
+  "sealed_gold": {
+    "id": "i1-gold-v2",
+    "sha256": "55e66debe4b37420f51495c68f4eb385a24d5d17647cae9f2917738ba8b32258",
+    "location": "sealed, outside the repository"
+  },
+  "notes": [
+    "Starter corpus: 5 documents. Plan Appendix B.2 asks for 20-30 documents eventually.",
+    "The documents were written by an isolated author per plan Appendix A.3 rule 6; interpreter builders did not author or edit them.",
+    "title is the document's first line without its Markdown bold markers; requirement_count is the number of numbered requirement lines.",
+    "The documents are fixed inputs: any byte change must produce a new manifest version, never an in-place edit."
+  ]
+}
