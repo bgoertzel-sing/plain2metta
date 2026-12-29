@@ -166,18 +166,3 @@ Open questions, where the note is silent. The tests record present behaviour:
 | J14 | should agreement that rests on a disputed move be marked? | `agreed`, no marker | no: the disputed move is itself reported |
 
 All other cases hold.
-
-## 7. Cases added after reading the code
-
-Sections 1 to 6 were committed before the code was opened. These six cases were added afterwards,
-because reading the code suggested them, and before any test was written or run. Their expected
-results still come from the notes.
-
-| case | promise | input | expected from the note |
-|---|---|---|---|
-| X1 | JP3 | a list of equal length with one entry replaced | `divergent`. **Q**: J§3 fits both `structural` ("a list entry only one side has") and `text` ("other reading text") |
-| X2 | JP3, JP9 | the only `world_assumption` in a clause is about an unrelated predicate on the other side | `divergent`, level `text`, `wording_only`, not in `agreed_moves`. **Q**: should an unrelated subject carry that name? |
-| X3 | HP1 | every proper prefix of a good reply, with a normal stop reason | `truncated` for each: the JSON ends early (H§4 row 1) |
-| X4 | HP4 | a reading field nested 50 to 1,500 levels deep | a named refusal at every depth, no exception |
-| X5 | record | the run record of a good run | exactly the fields listed in H§7 |
-| X6 | HP1 | a good reply with ordinary white space, or a no-break space, around it | **Q**: H§3 says nothing before or after the object; H§4 row 4 speaks of "other text" |
