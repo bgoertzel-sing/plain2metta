@@ -156,3 +156,56 @@ The key is read from a file named on the command line (`--key-file`), held in me
 transport only, sent only in the provider's auth header, and never printed, logged, stored or put
 in an error text. Every file the scripts write is checked for the key bytes before it is written;
 a match aborts the write. The tests plant a fake key and search every output for it.
+
+## 10. Addendum, 2026-12-29: written with the code, before any model reply
+
+Sections 1 to 9 are as committed before the code, and stay as they were. Building the tools showed
+these points; where they differ from the text above, this section holds. No real reply had been
+seen: the only replies so far are the fake server's.
+
+**Judging**
+- `reading.assertions` and `reading.alternatives` are lists of free text. The join calls any
+  reworded entry structural, and the hand traces' `assertions` come from the curated profile, which
+  the model never sees. Under s6 as first written, every hand move with assertions would have been
+  "model wrong" for that alone and D3 could never match. So these two fields never decide a class;
+  they stay visible in the join. "Wording only" in D4 is read the same way. Any other structural
+  difference, a different span included, still gives D5.
+- D1 needs the hand move to be one of the two in 7a where a hole is named as better.
+- s6 says every pair is single-family. That holds for repeat pairs only: the hand traces carry the
+  family `legacy-curated-profile`.
+- The join orders its two sides by content hash, so the report finds the model's side by trace id.
+
+**Money** (each change is stricter)
+- A 5xx answer counts at its worst case, not as `not_billed`: a gateway may give up after the model
+  has run. The harness's own run record still says `not_billed` for it; the spending ledger decides.
+- The model is fixed per provider and a price below the plan's is refused, since either would let
+  the guard undercount.
+- If the ledger or a reply cannot be written, the run stops and the call is not retried.
+- After an interrupted first slot, the next start does that slot again and stops; no other slot
+  runs before a first call has been measured.
+- The limit belongs to one out directory. A second directory has its own ledger, so one approval
+  means one directory.
+- The guarantee rests on the provider's bill for a call not passing its worst case (one token per
+  prompt byte plus 200, and the output limit sent). A higher reported count is counted as reported
+  and flagged.
+
+**Key**
+- It goes to the provider's own address or to this machine only. Redirects are not followed. A key
+  file inside the repository is refused, as is a key under 16 characters.
+- If a reply repeats the key, it is replaced by `[credential removed]` before anything else sees the
+  reply. From an error answer only the status and a one-word error type are kept, because providers
+  quote part of the key in the message.
+
+**Records**
+- Trace, ledger and reply files carry `live` or `synthetic` in their names, since the H1 schemas
+  have no field for it.
+
+**Commands**, from the repository root (the second only after reading the first one's numbers):
+
+    python3 scripts/h2-3-run.py --provider anthropic --key-file KEY --limit 9 --out DIR
+    python3 scripts/h2-3-run.py --provider anthropic --key-file KEY --limit 9 --out DIR --continue
+    python3 scripts/h2-3-report.py --out DIR [--notes NOTES.json]
+
+NOTES.json holds the reader's changes (s6), a list of objects: `kind` (`model_wrong` or
+`schema_too_narrow`), `slot`, `source_quote`, `reason`, and `item` (as listed in the JSON report) or
+`reply_quote`. The report refuses any other kind, and a quote that is not in the document or reply.
