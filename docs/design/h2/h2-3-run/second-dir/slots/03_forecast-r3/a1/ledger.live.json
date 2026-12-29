@@ -1,0 +1,30 @@
+{
+ "groundings": [
+  {
+   "family": "openai",
+   "grounding": "A timestamped numeric measurement.",
+   "source_span": {
+    "end": 71,
+    "start": 18
+   },
+   "term": "Observation"
+  },
+  {
+   "family": "openai",
+   "grounding": "A prediction for a declared future horizon.",
+   "source_span": {
+    "end": 131,
+    "start": 72
+   },
+   "term": "Forecast"
+  }
+ ],
+ "ledger_id": "ledger-d40345d23320defe3110316b",
+ "schema": "plain2metta-grounding-ledger/v2",
+ "source": {
+  "byte_length": 519,
+  "content_hash": "sha256:faa9d06ec2b218cabd133514ffe2a0321c2bd4b0a5bd248b5bd785ea75e39eb0",
+  "path": "examples/evaluation/03_forecast.plain"
+ },
+ "version": 1
+}

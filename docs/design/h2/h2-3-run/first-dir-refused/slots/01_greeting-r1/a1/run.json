@@ -1,0 +1,69 @@
+{
+ "attempt": 1,
+ "document": "01_greeting",
+ "kind": "live",
+ "ledger_calls": [
+  "c001"
+ ],
+ "record": {
+  "adapter": "openai-chat-completions",
+  "attempts": [
+   {
+    "billing": "not_billed",
+    "elapsed_ms": 1155,
+    "error": "status 400",
+    "input_tokens": null,
+    "n": 1,
+    "output_tokens": null,
+    "reply_hash": null,
+    "request_hash": "sha256:d9a34d49126d4e363395e371cb77e2bb1080a6237952fa9901c73ca2eb1c8287",
+    "status": 400,
+    "stop_reason": null
+   }
+  ],
+  "bounds": {
+   "max_call_s": 600,
+   "max_calls": 3,
+   "max_prompt_bytes": 65536,
+   "max_retries": 2,
+   "max_total_tokens": 100000,
+   "max_wall_s": 1800
+  },
+  "family": "openai",
+  "model": "gpt-6.2-sol",
+  "model_version": null,
+  "outcome": {
+   "coverage": null,
+   "kind": "refusal",
+   "ledger_id": null,
+   "refusal": {
+    "detail": "status 400",
+    "kind": "transport_error"
+   },
+   "trace_id": null
+  },
+  "prompt_hash": "sha256:e608462a5817abe44e04329a267a4afc31d1ca788a6406c8280eb598d0ee5cb2",
+  "run_id": "run-c7c5e777132c958295158584",
+  "sampling": {
+   "max_output_tokens": 32000,
+   "temperature": null
+  },
+  "schema": "plain2metta-interpreter-run/v1",
+  "source": {
+   "byte_length": 247,
+   "path": "examples/evaluation/01_greeting.plain",
+   "sha256": "sha256:5e733c6045aabd8e7c3f3e2bb48e94ce1d5ae521d3019d5282f38bd0d0d91d26"
+  },
+  "totals": {
+   "calls": 1,
+   "elapsed_ms": 1155,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "retries": 0,
+   "unknown_billing_calls": 0
+  },
+  "transport_kind": "live"
+ },
+ "repeat": 1,
+ "slot": "01_greeting-r1"
+}

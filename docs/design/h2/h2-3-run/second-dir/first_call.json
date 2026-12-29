@@ -1,0 +1,9 @@
+{
+ "counted_micro": 12674,
+ "estimate_rest_micro": 101902,
+ "input_tokens": 847,
+ "kind": "live",
+ "output_tokens": 1098,
+ "reply_bytes": 3010,
+ "worst_rest_micro": 7859592
+}

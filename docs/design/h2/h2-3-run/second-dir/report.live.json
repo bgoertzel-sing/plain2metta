@@ -1,0 +1,839 @@
+{
+ "against_hand": [
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 1,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 1,
+   "single_family_pairs": 0,
+   "slot": "01_greeting-r1",
+   "total_moves": 6,
+   "unaligned_hand": 1,
+   "unaligned_model": 3
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 4,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 4,
+   "single_family_pairs": 0,
+   "slot": "02_task_list-r1",
+   "total_moves": 9,
+   "unaligned_hand": 0,
+   "unaligned_model": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 3,
+   "single_family_pairs": 0,
+   "slot": "03_forecast-r1",
+   "total_moves": 10,
+   "unaligned_hand": 1,
+   "unaligned_model": 3
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 2,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 2,
+   "single_family_pairs": 0,
+   "slot": "01_greeting-r2",
+   "total_moves": 6,
+   "unaligned_hand": 0,
+   "unaligned_model": 2
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 4,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 4,
+   "single_family_pairs": 0,
+   "slot": "02_task_list-r2",
+   "total_moves": 10,
+   "unaligned_hand": 0,
+   "unaligned_model": 2
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 3,
+   "single_family_pairs": 0,
+   "slot": "03_forecast-r2",
+   "total_moves": 12,
+   "unaligned_hand": 1,
+   "unaligned_model": 5
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 2,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 2,
+   "single_family_pairs": 0,
+   "slot": "01_greeting-r3",
+   "total_moves": 5,
+   "unaligned_hand": 0,
+   "unaligned_model": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 3,
+   "single_family_pairs": 0,
+   "slot": "02_task_list-r3",
+   "total_moves": 10,
+   "unaligned_hand": 1,
+   "unaligned_model": 3
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 2,
+   "divergent_wording_only_pairs": 0,
+   "pairs": 2,
+   "single_family_pairs": 0,
+   "slot": "03_forecast-r3",
+   "total_moves": 11,
+   "unaligned_hand": 2,
+   "unaligned_model": 5
+  }
+ ],
+ "classes_after_reading": {
+  "both defensible": 10,
+  "hand trace wrong": 11,
+  "model wrong": 34
+ },
+ "classes_by_rule": {
+  "both defensible": 10,
+  "hand trace wrong": 11,
+  "model wrong": 34
+ },
+ "divergences": [
+  {
+   "class": "model wrong",
+   "clause": "GREET-2",
+   "hand_move": "R-GREET-2",
+   "item": "01_greeting-r1:m2|R-GREET-2",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "GREET-1",
+   "hand_move": "R-GREET-1",
+   "item": "01_greeting-r1:-|R-GREET-1",
+   "model_move": null,
+   "rule": "D1",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "GREET-1",
+   "hand_move": null,
+   "item": "01_greeting-r1:m1|-",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "GREET-1",
+   "hand_move": null,
+   "item": "01_greeting-r1:m3|-",
+   "model_move": "m3",
+   "rule": "D1",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "GREET-2",
+   "hand_move": null,
+   "item": "01_greeting-r1:m4|-",
+   "model_move": "m4",
+   "rule": "D2",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-1",
+   "hand_move": "R-TASK-1",
+   "item": "02_task_list-r1:m1|R-TASK-1",
+   "model_move": "m1",
+   "rule": "D4",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-1",
+   "hand_move": "H-TASK-1",
+   "item": "02_task_list-r1:m3|H-TASK-1",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-2",
+   "hand_move": "R-TASK-2",
+   "item": "02_task_list-r1:m2|R-TASK-2",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-3",
+   "hand_move": "R-TASK-3",
+   "item": "02_task_list-r1:m4|R-TASK-3",
+   "model_move": "m4",
+   "rule": "D4",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-3",
+   "hand_move": null,
+   "item": "02_task_list-r1:m5|-",
+   "model_move": "m5",
+   "rule": "D5",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": "R-FORECAST-1",
+   "item": "03_forecast-r1:m1|R-FORECAST-1",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "both defensible",
+   "clause": "FORECAST-3",
+   "hand_move": "R-FORECAST-3",
+   "item": "03_forecast-r1:m4|R-FORECAST-3",
+   "model_move": "m4",
+   "rule": "D4",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-4",
+   "hand_move": "R-FORECAST-4",
+   "item": "03_forecast-r1:m6|R-FORECAST-4",
+   "model_move": "m6",
+   "rule": "D1",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r1:m2|-",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r1:m3|-",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": "R-FORECAST-2",
+   "item": "03_forecast-r1:-|R-FORECAST-2",
+   "model_move": null,
+   "rule": "D5",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-3",
+   "hand_move": null,
+   "item": "03_forecast-r1:m5|-",
+   "model_move": "m5",
+   "rule": "D2",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "class": "model wrong",
+   "clause": "GREET-1",
+   "hand_move": "R-GREET-1",
+   "item": "01_greeting-r2:m1|R-GREET-1",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "01_greeting-r2"
+  },
+  {
+   "class": "both defensible",
+   "clause": "GREET-2",
+   "hand_move": "R-GREET-2",
+   "item": "01_greeting-r2:m2|R-GREET-2",
+   "model_move": "m2",
+   "rule": "D4",
+   "slot": "01_greeting-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "GREET-2",
+   "hand_move": null,
+   "item": "01_greeting-r2:m3|-",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "01_greeting-r2"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "GREET-2",
+   "hand_move": null,
+   "item": "01_greeting-r2:m4|-",
+   "model_move": "m4",
+   "rule": "D2",
+   "slot": "01_greeting-r2"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-1",
+   "hand_move": "R-TASK-1",
+   "item": "02_task_list-r2:m1|R-TASK-1",
+   "model_move": "m1",
+   "rule": "D4",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-1",
+   "hand_move": "H-TASK-1",
+   "item": "02_task_list-r2:m4|H-TASK-1",
+   "model_move": "m4",
+   "rule": "D5",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-2",
+   "hand_move": "R-TASK-2",
+   "item": "02_task_list-r2:m2|R-TASK-2",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-3",
+   "hand_move": "R-TASK-3",
+   "item": "02_task_list-r2:m5|R-TASK-3",
+   "model_move": "m5",
+   "rule": "D4",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-1",
+   "hand_move": null,
+   "item": "02_task_list-r2:m3|-",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-3",
+   "hand_move": null,
+   "item": "02_task_list-r2:m6|-",
+   "model_move": "m6",
+   "rule": "D5",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": "R-FORECAST-1",
+   "item": "03_forecast-r2:m2|R-FORECAST-1",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "both defensible",
+   "clause": "FORECAST-3",
+   "hand_move": "R-FORECAST-3",
+   "item": "03_forecast-r2:m5|R-FORECAST-3",
+   "model_move": "m5",
+   "rule": "D4",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-4",
+   "hand_move": "R-FORECAST-4",
+   "item": "03_forecast-r2:m8|R-FORECAST-4",
+   "model_move": "m8",
+   "rule": "D1",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": null,
+   "item": "03_forecast-r2:m1|-",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r2:m3|-",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r2:m4|-",
+   "model_move": "m4",
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": "R-FORECAST-2",
+   "item": "03_forecast-r2:-|R-FORECAST-2",
+   "model_move": null,
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-3",
+   "hand_move": null,
+   "item": "03_forecast-r2:m6|-",
+   "model_move": "m6",
+   "rule": "D5",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-3",
+   "hand_move": null,
+   "item": "03_forecast-r2:m7|-",
+   "model_move": "m7",
+   "rule": "D2",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "class": "model wrong",
+   "clause": "GREET-1",
+   "hand_move": "R-GREET-1",
+   "item": "01_greeting-r3:m1|R-GREET-1",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "01_greeting-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "GREET-2",
+   "hand_move": "R-GREET-2",
+   "item": "01_greeting-r3:m2|R-GREET-2",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "01_greeting-r3"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "GREET-2",
+   "hand_move": null,
+   "item": "01_greeting-r3:m3|-",
+   "model_move": "m3",
+   "rule": "D2",
+   "slot": "01_greeting-r3"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-1",
+   "hand_move": "R-TASK-1",
+   "item": "02_task_list-r3:m1|R-TASK-1",
+   "model_move": "m1",
+   "rule": "D4",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-1",
+   "hand_move": "H-TASK-1",
+   "item": "02_task_list-r3:m3|H-TASK-1",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "both defensible",
+   "clause": "TASK-3",
+   "hand_move": "R-TASK-3",
+   "item": "02_task_list-r3:m5|R-TASK-3",
+   "model_move": "m5",
+   "rule": "D4",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-2",
+   "hand_move": null,
+   "item": "02_task_list-r3:m2|-",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-2",
+   "hand_move": null,
+   "item": "02_task_list-r3:m4|-",
+   "model_move": "m4",
+   "rule": "D5",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-2",
+   "hand_move": "R-TASK-2",
+   "item": "02_task_list-r3:-|R-TASK-2",
+   "model_move": null,
+   "rule": "D5",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "TASK-3",
+   "hand_move": null,
+   "item": "02_task_list-r3:m6|-",
+   "model_move": "m6",
+   "rule": "D5",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "class": "both defensible",
+   "clause": "FORECAST-3",
+   "hand_move": "R-FORECAST-3",
+   "item": "03_forecast-r3:m5|R-FORECAST-3",
+   "model_move": "m5",
+   "rule": "D4",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-4",
+   "hand_move": "R-FORECAST-4",
+   "item": "03_forecast-r3:m7|R-FORECAST-4",
+   "model_move": "m7",
+   "rule": "D1",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": null,
+   "item": "03_forecast-r3:m1|-",
+   "model_move": "m1",
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": null,
+   "item": "03_forecast-r3:m2|-",
+   "model_move": "m2",
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-1",
+   "hand_move": "R-FORECAST-1",
+   "item": "03_forecast-r3:-|R-FORECAST-1",
+   "model_move": null,
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r3:m3|-",
+   "model_move": "m3",
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": null,
+   "item": "03_forecast-r3:m4|-",
+   "model_move": "m4",
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "model wrong",
+   "clause": "FORECAST-2",
+   "hand_move": "R-FORECAST-2",
+   "item": "03_forecast-r3:-|R-FORECAST-2",
+   "model_move": null,
+   "rule": "D5",
+   "slot": "03_forecast-r3"
+  },
+  {
+   "class": "hand trace wrong",
+   "clause": "FORECAST-3",
+   "hand_move": null,
+   "item": "03_forecast-r3:m6|-",
+   "model_move": "m6",
+   "rule": "D2",
+   "slot": "03_forecast-r3"
+  }
+ ],
+ "interrupted_attempts": [],
+ "kind": "live",
+ "label": "LIVE: real model replies",
+ "limit_micro": 9000000,
+ "model": "gpt-6.2-sol",
+ "money": {
+  "at_worst_case": 0,
+  "calls": 9,
+  "counted_micro": 136892,
+  "over_worst_case": []
+ },
+ "prices_per_m": {
+  "input": "2",
+  "output": "10"
+ },
+ "provider": "openai",
+ "reader_changes": [],
+ "repeats": [
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "document": "01_greeting",
+   "pairs": 3,
+   "repeats": "r1-r2",
+   "single_family_pairs": 3,
+   "total_moves": 8,
+   "unaligned": 2
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "document": "01_greeting",
+   "pairs": 3,
+   "repeats": "r1-r3",
+   "single_family_pairs": 3,
+   "total_moves": 7,
+   "unaligned": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 3,
+   "divergent_wording_only_pairs": 0,
+   "document": "01_greeting",
+   "pairs": 3,
+   "repeats": "r2-r3",
+   "single_family_pairs": 3,
+   "total_moves": 7,
+   "unaligned": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 5,
+   "divergent_wording_only_pairs": 0,
+   "document": "02_task_list",
+   "pairs": 5,
+   "repeats": "r1-r2",
+   "single_family_pairs": 5,
+   "total_moves": 11,
+   "unaligned": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 5,
+   "divergent_wording_only_pairs": 0,
+   "document": "02_task_list",
+   "pairs": 5,
+   "repeats": "r1-r3",
+   "single_family_pairs": 5,
+   "total_moves": 11,
+   "unaligned": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 5,
+   "divergent_wording_only_pairs": 0,
+   "document": "02_task_list",
+   "pairs": 5,
+   "repeats": "r2-r3",
+   "single_family_pairs": 5,
+   "total_moves": 12,
+   "unaligned": 2
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 6,
+   "divergent_wording_only_pairs": 0,
+   "document": "03_forecast",
+   "pairs": 6,
+   "repeats": "r1-r2",
+   "single_family_pairs": 6,
+   "total_moves": 14,
+   "unaligned": 2
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 6,
+   "divergent_wording_only_pairs": 0,
+   "document": "03_forecast",
+   "pairs": 6,
+   "repeats": "r1-r3",
+   "single_family_pairs": 6,
+   "total_moves": 13,
+   "unaligned": 1
+  },
+  {
+   "agreed_moves": 0,
+   "divergent_other_pairs": 7,
+   "divergent_wording_only_pairs": 0,
+   "document": "03_forecast",
+   "pairs": 7,
+   "repeats": "r2-r3",
+   "single_family_pairs": 7,
+   "total_moves": 15,
+   "unaligned": 1
+  }
+ ],
+ "schema": "plain2metta-h2.3-report/v1",
+ "schema_too_narrow": {
+  "candidates": [],
+  "confirmed": []
+ },
+ "slots": [
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 847,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1098,
+   "refusal": null,
+   "reply_sha256": "5d16f8f125fb379722ee48047a428bb2f1cd9146c764ff71f5cfb72f314fc2a4",
+   "slot": "01_greeting-r1"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 874,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1634,
+   "refusal": null,
+   "reply_sha256": "9fe450529d6afc330011731007b18436963c181b3f9a2e4c35d9af4bf169242f",
+   "slot": "02_task_list-r1"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 911,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1345,
+   "refusal": null,
+   "reply_sha256": "969e3d1065a8f81a344e31b27a26108d6aa31e41f93159cbb3f20c989fd77005",
+   "slot": "03_forecast-r1"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 847,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1246,
+   "refusal": null,
+   "reply_sha256": "c2f5a37295d22cc41bc3396b1569126485029cb7b05a0efa50a6577e0b4b5244",
+   "slot": "01_greeting-r2"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 874,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1379,
+   "refusal": null,
+   "reply_sha256": "0b4e0afd6606ea4faafae1625a2f52e7103652a5b1545697420a8a9aa02ec679",
+   "slot": "02_task_list-r2"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 911,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1749,
+   "refusal": null,
+   "reply_sha256": "11a1b971652517c6390ef3ac838eae65b1fab81a3192ee3ca0dea31992d458d6",
+   "slot": "03_forecast-r2"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 847,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 779,
+   "refusal": null,
+   "reply_sha256": "f1d402972ab616aa6ad6caf3535c4513ff8a70aba35e16a9cb50eae06a48085b",
+   "slot": "01_greeting-r3"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 874,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1347,
+   "refusal": null,
+   "reply_sha256": "aeb36d7237b9034a226baeeaae540354070975e3300cb0e2123c4e7dcda226b7",
+   "slot": "02_task_list-r3"
+  },
+  {
+   "attempt": 1,
+   "calls": 1,
+   "input_tokens": 911,
+   "model_version": "gpt-6.2-sol",
+   "outcome": "trace",
+   "output_tokens": 1533,
+   "refusal": null,
+   "reply_sha256": "6d20c14dddd9bf6f76fc6fa4e1934cabcfd322361d1f9f3b614e622ec52e29eb",
+   "slot": "03_forecast-r3"
+  }
+ ],
+ "validity": {
+  "ran": 9,
+  "refusals": {},
+  "traces": 9
+ }
+}

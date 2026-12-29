@@ -1,0 +1,2 @@
+{"api": "openai.chat_completions", "at": "2026-12-29T10:43:46Z", "call_id": "c001", "counted_before_micro": 0, "event": "reserve", "kind": "live", "limit_micro": 9000000, "schema": "plain2metta-spend-ledger/v1", "slot": "01_greeting-r1/a1", "worst_micro": 327228}
+{"at": "2026-12-29T10:43:47Z", "billing": "not_billed", "body_file": "bodies/c001.json", "call_id": "c001", "cost_micro": null, "event": "settle", "input_tokens": null, "kind": "live", "note": null, "output_tokens": null, "over_worst_case": false, "schema": "plain2metta-spend-ledger/v1", "status": 400}

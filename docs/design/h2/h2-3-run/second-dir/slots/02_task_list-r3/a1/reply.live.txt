@@ -1,0 +1,110 @@
+{
+  "schema": "plain2metta-interpreter-reply/v1",
+  "source_sha256": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+  "groundings": [
+    {
+      "term": "Task",
+      "grounding": "A named unit of work owned by a User.",
+      "family": "openai",
+      "source_span": {"start": 18, "end": 69},
+      "quote": "- :Task: is a named unit of work owned by a :User:."
+    }
+  ],
+  "moves": [
+    {
+      "move_id": "m1",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-1",
+      "span": {"start": 90, "end": 155},
+      "quote": "- [id:TASK-1] A :User: shall add a valid :Task: to the task list.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {"ledger_term": "Task", "phrase": ":Task:"},
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m2",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-2",
+      "span": {"start": 156, "end": 219},
+      "quote": "- [id:TASK-2] The service shall reject a :Task: without a name.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Task",
+        "phrase": ":Task:",
+        "assertions": ["This clause applies the rejection rule to a candidate Task that lacks the name required by the definition."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m3",
+      "move_class": "hole_declaration",
+      "clause_id": "TASK-1",
+      "span": {"start": 90, "end": 155},
+      "quote": "- [id:TASK-1] A :User: shall add a valid :Task: to the task list.",
+      "depends_on": ["m1", "m2"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Are the name and User ownership conditions sufficient for a Task to be valid for addition to the list?",
+        "alternatives": [
+          "The name and User ownership conditions are sufficient.",
+          "Validity also requires conditions not stated in the document."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "task_validity_criteria"}
+    },
+    {
+      "move_id": "m4",
+      "move_class": "hole_declaration",
+      "clause_id": "TASK-2",
+      "span": {"start": 156, "end": 219},
+      "quote": "- [id:TASK-2] The service shall reject a :Task: without a name.",
+      "depends_on": ["m2"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Does an explicitly supplied empty or whitespace-only name count as no name?",
+        "alternatives": [
+          "Neither an empty string nor a whitespace-only string counts as a name.",
+          "An empty string does not count as a name, but a nonempty whitespace-only string does.",
+          "Both count as supplied names for this rejection rule."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "missing_name_criteria"}
+    },
+    {
+      "move_id": "m5",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-3",
+      "span": {"start": 220, "end": 294},
+      "quote": "- [id:TASK-3] The service shall preserve the owner of every stored :Task:.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {"ledger_term": "Task", "phrase": ":Task:"},
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m6",
+      "move_class": "hole_declaration",
+      "clause_id": "TASK-3",
+      "span": {"start": 220, "end": 294},
+      "quote": "- [id:TASK-3] The service shall preserve the owner of every stored :Task:.",
+      "depends_on": ["m5"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Must the owner at initial storage remain unchanged for the entire storage lifetime, or can an explicit transfer establish a new owner to preserve?",
+        "alternatives": [
+          "Preserve the initial owner for as long as the Task is stored.",
+          "Preserve the current owner unless an explicit ownership transfer establishes a new one."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "ownership_preservation_baseline"}
+    }
+  ]
+}

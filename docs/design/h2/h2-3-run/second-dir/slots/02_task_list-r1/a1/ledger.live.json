@@ -1,0 +1,21 @@
+{
+ "groundings": [
+  {
+   "family": "openai",
+   "grounding": "A named unit of work owned by a user.",
+   "source_span": {
+    "end": 69,
+    "start": 18
+   },
+   "term": "Task"
+  }
+ ],
+ "ledger_id": "ledger-e0c26b485d0e843823f75aba",
+ "schema": "plain2metta-grounding-ledger/v2",
+ "source": {
+  "byte_length": 295,
+  "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+  "path": "examples/evaluation/02_task_list.plain"
+ },
+ "version": 1
+}

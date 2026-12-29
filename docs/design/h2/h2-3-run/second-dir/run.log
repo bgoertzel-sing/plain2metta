@@ -1,0 +1,16 @@
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "01_greeting-r1/a1: trace trace-36cc07f692a15003ee3c106d; calls 1; counted 0.012674 of 9.000000"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "first call done (live): outcome trace"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "reply size: 3010 bytes; tokens in 847, out 1098"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "counted so far: 0.012674 of limit 9.000000"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "new estimate for the other 8 slots (one call each, measured sizes): 0.101902; total 0.114576"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "worst case for the other 8 slots (3 calls each): 7.859592; the guard stops before the limit either way"}
+{"at": "2026-12-29T10:56:19Z", "kind": "live", "line": "stopped after the first call; run again with --continue to go on"}
+{"at": "2026-12-29T10:57:44Z", "kind": "live", "line": "02_task_list-r1/a1: trace trace-56b1f6a89cb1efa9d54c1a8d; calls 1; counted 0.030762 of 9.000000"}
+{"at": "2026-12-29T10:58:00Z", "kind": "live", "line": "03_forecast-r1/a1: trace trace-bc088d5ec1aa026c45b20bde; calls 1; counted 0.046034 of 9.000000"}
+{"at": "2026-12-29T10:58:15Z", "kind": "live", "line": "01_greeting-r2/a1: trace trace-5a916c280763f71887652d60; calls 1; counted 0.060188 of 9.000000"}
+{"at": "2026-12-29T10:58:32Z", "kind": "live", "line": "02_task_list-r2/a1: trace trace-04b2edb25f2c87aa1298d691; calls 1; counted 0.075726 of 9.000000"}
+{"at": "2026-12-29T10:58:53Z", "kind": "live", "line": "03_forecast-r2/a1: trace trace-bc6ce3e8ed832c4023747f77; calls 1; counted 0.095038 of 9.000000"}
+{"at": "2026-12-29T10:59:03Z", "kind": "live", "line": "01_greeting-r3/a1: trace trace-e11f0b6f7232c832989f33d8; calls 1; counted 0.104522 of 9.000000"}
+{"at": "2026-12-29T10:59:20Z", "kind": "live", "line": "02_task_list-r3/a1: trace trace-143bb084a9da089a42e144e0; calls 1; counted 0.119740 of 9.000000"}
+{"at": "2026-12-29T10:59:38Z", "kind": "live", "line": "03_forecast-r3/a1: trace trace-0848d2cbba0b831bd83496d1; calls 1; counted 0.136892 of 9.000000"}
+{"at": "2026-12-29T10:59:38Z", "kind": "live", "line": "all slots done"}

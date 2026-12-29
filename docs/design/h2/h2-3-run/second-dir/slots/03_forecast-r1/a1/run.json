@@ -1,0 +1,73 @@
+{
+ "attempt": 1,
+ "document": "03_forecast",
+ "kind": "live",
+ "ledger_calls": [
+  "c003"
+ ],
+ "record": {
+  "adapter": "openai-chat-completions",
+  "attempts": [
+   {
+    "billing": "reported",
+    "elapsed_ms": 16184,
+    "error": null,
+    "input_tokens": 911,
+    "n": 1,
+    "output_tokens": 1345,
+    "reply_hash": "sha256:969e3d1065a8f81a344e31b27a26108d6aa31e41f93159cbb3f20c989fd77005",
+    "request_hash": "sha256:6be462f429175c4c95ec82f80b4e2546d5885109cf9afbb3052f92c74cc9cc87",
+    "status": 200,
+    "stop_reason": "stop"
+   }
+  ],
+  "bounds": {
+   "max_call_s": 600,
+   "max_calls": 3,
+   "max_prompt_bytes": 65536,
+   "max_retries": 2,
+   "max_total_tokens": 100000,
+   "max_wall_s": 1800
+  },
+  "family": "openai",
+  "model": "gpt-6.2-sol",
+  "model_version": "gpt-6.2-sol",
+  "outcome": {
+   "coverage": {
+    "clauses_total": 4,
+    "clauses_untouched": [],
+    "clauses_untouched_share": "0.000",
+    "lines_total": 8,
+    "lines_touched_share": "0.500",
+    "lines_untouched": 4
+   },
+   "kind": "trace",
+   "ledger_id": "ledger-d40345d23320defe3110316b",
+   "refusal": null,
+   "trace_id": "trace-bc088d5ec1aa026c45b20bde"
+  },
+  "prompt_hash": "sha256:44ebde26d1db11f05df2a6bbacc9d6488311efbc66dc1cd4ad7b6910052cc825",
+  "run_id": "run-475d7191f36d702170e70c3d",
+  "sampling": {
+   "max_output_tokens": 32000,
+   "temperature": null
+  },
+  "schema": "plain2metta-interpreter-run/v1",
+  "source": {
+   "byte_length": 519,
+   "path": "examples/evaluation/03_forecast.plain",
+   "sha256": "sha256:faa9d06ec2b218cabd133514ffe2a0321c2bd4b0a5bd248b5bd785ea75e39eb0"
+  },
+  "totals": {
+   "calls": 1,
+   "elapsed_ms": 16185,
+   "input_tokens": 911,
+   "output_tokens": 1345,
+   "retries": 0,
+   "unknown_billing_calls": 0
+  },
+  "transport_kind": "live"
+ },
+ "repeat": 1,
+ "slot": "03_forecast-r1"
+}

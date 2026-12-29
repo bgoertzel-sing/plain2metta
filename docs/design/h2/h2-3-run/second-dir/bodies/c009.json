@@ -1,0 +1,42 @@
+{
+ "body": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "annotations": [],
+     "content": "{\n  \"schema\": \"plain2metta-interpreter-reply/v1\",\n  \"source_sha256\": \"sha256:faa9d06ec2b218cabd133514ffe2a0321c2bd4b0a5bd248b5bd785ea75e39eb0\",\n  \"groundings\": [\n    {\n      \"term\": \"Observation\",\n      \"grounding\": \"A timestamped numeric measurement.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 18, \"end\": 71},\n      \"quote\": \"- :Observation: is a timestamped numeric measurement.\"\n    },\n    {\n      \"term\": \"Forecast\",\n      \"grounding\": \"A prediction for a declared future horizon.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 72, \"end\": 131},\n      \"quote\": \"- :Forecast: is a prediction for a declared future horizon.\"\n    }\n  ],\n  \"moves\": [\n    {\n      \"move_id\": \"m1\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"FORECAST-1\",\n      \"span\": {\"start\": 152, \"end\": 260},\n      \"quote\": \"- [id:FORECAST-1] The pipeline shall train only on :Observation: records earlier than the evaluation window.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Observation\",\n        \"phrase\": \":Observation:\",\n        \"assertions\": [\"Training is restricted to observation records earlier than the evaluation window; the clause does not require training on every eligible record.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 71}}\n    },\n    {\n      \"move_id\": \"m2\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"FORECAST-1\",\n      \"span\": {\"start\": 152, \"end\": 260},\n      \"quote\": \"- [id:FORECAST-1] The pipeline shall train only on :Observation: records earlier than the evaluation window.\",\n      \"depends_on\": [\"m1\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"How is the start of the evaluation window established for the training eligibility check?\",\n        \"alternatives\": [\"A fixed split timestamp is declared in advance.\", \"A split timestamp is derived separately for each evaluation window.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"evaluation_window_definition\"}\n    },\n    {\n      \"move_id\": \"m3\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"FORECAST-2\",\n      \"span\": {\"start\": 261, \"end\": 343},\n      \"quote\": \"- [id:FORECAST-2] The pipeline shall emit one :Forecast: for the declared horizon.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Forecast\",\n        \"phrase\": \":Forecast:\",\n        \"assertions\": [\"The pipeline is required to emit one prediction for the declared horizon.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 72, \"end\": 131}}\n    },\n    {\n      \"move_id\": \"m4\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"FORECAST-2\",\n      \"span\": {\"start\": 261, \"end\": 343},\n      \"quote\": \"- [id:FORECAST-2] The pipeline shall emit one :Forecast: for the declared horizon.\",\n      \"depends_on\": [\"m3\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"If multiple runs or evaluation splits use the same declared horizon, what unit does the requirement of one forecast apply to?\",\n        \"alternatives\": [\"One forecast for the horizon per pipeline run.\", \"One forecast for the horizon per evaluation split.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"forecast_counting_unit\"}\n    },\n    {\n      \"move_id\": \"m5\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"FORECAST-3\",\n      \"span\": {\"start\": 344, \"end\": 429},\n      \"quote\": \"- [id:FORECAST-3] The evaluation shall compare each :Forecast: with a named baseline.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Forecast\",\n        \"phrase\": \":Forecast:\",\n        \"assertions\": [\"The comparison requirement applies to each forecast.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 72, \"end\": 131}}\n    },\n    {\n      \"move_id\": \"m6\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"FORECAST-3\",\n      \"span\": {\"start\": 344, \"end\": 429},\n      \"quote\": \"- [id:FORECAST-3] The evaluation shall compare each :Forecast: with a named baseline.\",\n      \"depends_on\": [\"m5\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Is the named baseline fixed across forecasts or selected separately for each forecast?\",\n        \"alternatives\": [\"Use one named baseline shared by all forecasts.\", \"Select a named baseline separately for each forecast.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"baseline_selection\"}\n    },\n    {\n      \"move_id\": \"m7\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"FORECAST-4\",\n      \"span\": {\"start\": 430, \"end\": 518},\n      \"quote\": \"- [id:FORECAST-4] The evaluation shall report the split timestamps used for each result.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"What counts as a result for the per-result reporting requirement?\",\n        \"alternatives\": [\"Each individual forecast comparison.\", \"Each aggregate evaluation result.\"],\n        \"assertions\": [\"The report must associate each result with the split timestamps actually used for it.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"reporting_granularity\"}\n    }\n  ]\n}",
+     "refusal": null,
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798541960,
+  "id": "chatcmpl-F0PDEKDNM13iBFcLSNLiiRUBvYDPT",
+  "model": "gpt-6.2-sol",
+  "object": "chat.completion",
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+   "completion_tokens": 1533,
+   "completion_tokens_details": {
+    "accepted_prediction_tokens": 0,
+    "audio_tokens": 0,
+    "reasoning_tokens": 123,
+    "rejected_prediction_tokens": 0
+   },
+   "prompt_tokens": 911,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0
+   },
+   "total_tokens": 2444
+  }
+ },
+ "call_id": "c009",
+ "kind": "live",
+ "slot": "03_forecast-r3/a1",
+ "status": 200
+}

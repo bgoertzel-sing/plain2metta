@@ -1,0 +1,131 @@
+{
+  "schema": "plain2metta-interpreter-reply/v1",
+  "source_sha256": "sha256:faa9d06ec2b218cabd133514ffe2a0321c2bd4b0a5bd248b5bd785ea75e39eb0",
+  "groundings": [
+    {
+      "term": "Observation",
+      "grounding": "A timestamped numeric measurement.",
+      "family": "openai",
+      "source_span": {"start": 18, "end": 71},
+      "quote": "- :Observation: is a timestamped numeric measurement."
+    },
+    {
+      "term": "Forecast",
+      "grounding": "A prediction for a declared future horizon.",
+      "family": "openai",
+      "source_span": {"start": 72, "end": 131},
+      "quote": "- :Forecast: is a prediction for a declared future horizon."
+    }
+  ],
+  "moves": [
+    {
+      "move_id": "m1",
+      "move_class": "term_grounding",
+      "clause_id": "FORECAST-1",
+      "span": {"start": 152, "end": 260},
+      "quote": "- [id:FORECAST-1] The pipeline shall train only on :Observation: records earlier than the evaluation window.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Observation",
+        "phrase": ":Observation:",
+        "assertions": ["Training is restricted to observation records earlier than the evaluation window; the clause does not require training on every eligible record."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 71}}
+    },
+    {
+      "move_id": "m2",
+      "move_class": "hole_declaration",
+      "clause_id": "FORECAST-1",
+      "span": {"start": 152, "end": 260},
+      "quote": "- [id:FORECAST-1] The pipeline shall train only on :Observation: records earlier than the evaluation window.",
+      "depends_on": ["m1"],
+      "families": ["openai"],
+      "reading": {
+        "question": "How is the start of the evaluation window established for the training eligibility check?",
+        "alternatives": ["A fixed split timestamp is declared in advance.", "A split timestamp is derived separately for each evaluation window."]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "evaluation_window_definition"}
+    },
+    {
+      "move_id": "m3",
+      "move_class": "term_grounding",
+      "clause_id": "FORECAST-2",
+      "span": {"start": 261, "end": 343},
+      "quote": "- [id:FORECAST-2] The pipeline shall emit one :Forecast: for the declared horizon.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Forecast",
+        "phrase": ":Forecast:",
+        "assertions": ["The pipeline is required to emit one prediction for the declared horizon."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 72, "end": 131}}
+    },
+    {
+      "move_id": "m4",
+      "move_class": "hole_declaration",
+      "clause_id": "FORECAST-2",
+      "span": {"start": 261, "end": 343},
+      "quote": "- [id:FORECAST-2] The pipeline shall emit one :Forecast: for the declared horizon.",
+      "depends_on": ["m3"],
+      "families": ["openai"],
+      "reading": {
+        "question": "If multiple runs or evaluation splits use the same declared horizon, what unit does the requirement of one forecast apply to?",
+        "alternatives": ["One forecast for the horizon per pipeline run.", "One forecast for the horizon per evaluation split."]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "forecast_counting_unit"}
+    },
+    {
+      "move_id": "m5",
+      "move_class": "term_grounding",
+      "clause_id": "FORECAST-3",
+      "span": {"start": 344, "end": 429},
+      "quote": "- [id:FORECAST-3] The evaluation shall compare each :Forecast: with a named baseline.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Forecast",
+        "phrase": ":Forecast:",
+        "assertions": ["The comparison requirement applies to each forecast."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 72, "end": 131}}
+    },
+    {
+      "move_id": "m6",
+      "move_class": "hole_declaration",
+      "clause_id": "FORECAST-3",
+      "span": {"start": 344, "end": 429},
+      "quote": "- [id:FORECAST-3] The evaluation shall compare each :Forecast: with a named baseline.",
+      "depends_on": ["m5"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Is the named baseline fixed across forecasts or selected separately for each forecast?",
+        "alternatives": ["Use one named baseline shared by all forecasts.", "Select a named baseline separately for each forecast."]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "baseline_selection"}
+    },
+    {
+      "move_id": "m7",
+      "move_class": "hole_declaration",
+      "clause_id": "FORECAST-4",
+      "span": {"start": 430, "end": 518},
+      "quote": "- [id:FORECAST-4] The evaluation shall report the split timestamps used for each result.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "question": "What counts as a result for the per-result reporting requirement?",
+        "alternatives": ["Each individual forecast comparison.", "Each aggregate evaluation result."],
+        "assertions": ["The report must associate each result with the split timestamps actually used for it."]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "reporting_granularity"}
+    }
+  ]
+}

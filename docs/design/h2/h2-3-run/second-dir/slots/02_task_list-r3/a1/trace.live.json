@@ -1,0 +1,175 @@
+{
+ "ledger_ref": {
+  "content_hash": "sha256:a7c3c2c8675645143d8ecfdbeff59bb4e208fc5a5d2a3aeca4d537e98a2c6a9b",
+  "ledger_id": "ledger-93e8ff2ef964c0fe8848ad38",
+  "version": 1
+ },
+ "moves": [
+  {
+   "clause_id": "TASK-1",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m1",
+   "reading": {
+    "ledger_term": "Task",
+    "phrase": ":Task:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 69,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 155,
+    "start": 90
+   }
+  },
+  {
+   "clause_id": "TASK-2",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m2",
+   "reading": {
+    "assertions": [
+     "This clause applies the rejection rule to a candidate Task that lacks the name required by the definition."
+    ],
+    "ledger_term": "Task",
+    "phrase": ":Task:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 69,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 219,
+    "start": 156
+   }
+  },
+  {
+   "clause_id": "TASK-1",
+   "depends_on": [
+    "m1",
+    "m2"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m3",
+   "reading": {
+    "alternatives": [
+     "The name and User ownership conditions are sufficient.",
+     "Validity also requires conditions not stated in the document."
+    ],
+    "question": "Are the name and User ownership conditions sufficient for a Task to be valid for addition to the list?"
+   },
+   "settlement": {
+    "hole_kind": "task_validity_criteria"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 155,
+    "start": 90
+   }
+  },
+  {
+   "clause_id": "TASK-2",
+   "depends_on": [
+    "m2"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m4",
+   "reading": {
+    "alternatives": [
+     "Neither an empty string nor a whitespace-only string counts as a name.",
+     "An empty string does not count as a name, but a nonempty whitespace-only string does.",
+     "Both count as supplied names for this rejection rule."
+    ],
+    "question": "Does an explicitly supplied empty or whitespace-only name count as no name?"
+   },
+   "settlement": {
+    "hole_kind": "missing_name_criteria"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 219,
+    "start": 156
+   }
+  },
+  {
+   "clause_id": "TASK-3",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m5",
+   "reading": {
+    "ledger_term": "Task",
+    "phrase": ":Task:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 69,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 294,
+    "start": 220
+   }
+  },
+  {
+   "clause_id": "TASK-3",
+   "depends_on": [
+    "m5"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m6",
+   "reading": {
+    "alternatives": [
+     "Preserve the initial owner for as long as the Task is stored.",
+     "Preserve the current owner unless an explicit ownership transfer establishes a new one."
+    ],
+    "question": "Must the owner at initial storage remain unchanged for the entire storage lifetime, or can an explicit transfer establish a new owner to preserve?"
+   },
+   "settlement": {
+    "hole_kind": "ownership_preservation_baseline"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 294,
+    "start": 220
+   }
+  }
+ ],
+ "producer": {
+  "role": "interpreter",
+  "version": "h2.2/openai/gpt-6.2-sol"
+ },
+ "schema": "plain2metta-interpretation-trace/v2",
+ "source": {
+  "byte_length": 295,
+  "content_hash": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+  "path": "examples/evaluation/02_task_list.plain"
+ },
+ "trace_id": "trace-143bb084a9da089a42e144e0"
+}

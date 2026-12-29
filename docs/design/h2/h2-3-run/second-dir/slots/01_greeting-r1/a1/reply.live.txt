@@ -1,0 +1,83 @@
+{
+  "schema": "plain2metta-interpreter-reply/v1",
+  "source_sha256": "sha256:5e733c6045aabd8e7c3f3e2bb48e94ce1d5ae521d3019d5282f38bd0d0d91d26",
+  "groundings": [
+    {
+      "term": "Greeting",
+      "grounding": "A text response associated with a request trace.",
+      "family": "openai",
+      "source_span": {"start": 18, "end": 82},
+      "quote": "- :Greeting: is a text response associated with a request trace."
+    }
+  ],
+  "moves": [
+    {
+      "move_id": "m1",
+      "move_class": "term_grounding",
+      "clause_id": "GREET-1",
+      "span": {"start": 103, "end": 173},
+      "quote": "- [id:GREET-1] The service shall return a :Greeting: for each request.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Greeting",
+        "phrase": ":Greeting:",
+        "assertions": ["For each request, the service must return a text response associated with a request trace."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 82}}
+    },
+    {
+      "move_id": "m2",
+      "move_class": "term_grounding",
+      "clause_id": "GREET-2",
+      "span": {"start": 174, "end": 246},
+      "quote": "- [id:GREET-2] The :Greeting: shall retain the request trace identifier.",
+      "depends_on": ["m1"],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Greeting",
+        "phrase": ":Greeting:",
+        "assertions": ["The returned text response must retain the identifier of its associated request trace."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 82}}
+    },
+    {
+      "move_id": "m3",
+      "move_class": "hole_declaration",
+      "clause_id": "GREET-1",
+      "span": {"start": 103, "end": 173},
+      "quote": "- [id:GREET-1] The service shall return a :Greeting: for each request.",
+      "depends_on": ["m1"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Does a request rejected by the service count as a request for the return requirement?",
+        "alternatives": [
+          "The return requirement covers both accepted and rejected requests.",
+          "The return requirement covers only accepted requests."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "request_scope"}
+    },
+    {
+      "move_id": "m4",
+      "move_class": "hole_declaration",
+      "clause_id": "GREET-2",
+      "span": {"start": 174, "end": 246},
+      "quote": "- [id:GREET-2] The :Greeting: shall retain the request trace identifier.",
+      "depends_on": ["m2"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Must the trace identifier appear in the response text itself?",
+        "alternatives": [
+          "The identifier must appear in the response text.",
+          "Metadata attached to the returned response can satisfy the requirement."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "identifier_representation"}
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+ "body": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "annotations": [],
+     "content": "{\n  \"schema\": \"plain2metta-interpreter-reply/v1\",\n  \"source_sha256\": \"sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d\",\n  \"groundings\": [\n    {\n      \"term\": \"Task\",\n      \"grounding\": \"A named unit of work owned by a user.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 18, \"end\": 69},\n      \"quote\": \"- :Task: is a named unit of work owned by a :User:.\"\n    }\n  ],\n  \"moves\": [\n    {\n      \"move_id\": \"m1\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The user is the actor required to add a valid task to the task list.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m2\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-2\",\n      \"span\": {\"start\": 156, \"end\": 219},\n      \"quote\": \"- [id:TASK-2] The service shall reject a :Task: without a name.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The service must reject a candidate task that lacks a name.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m3\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [\"m1\", \"m2\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Are having a name and being owned by a user sufficient for a task to be valid for addition?\",\n        \"alternatives\": [\n          \"A name and a user owner are sufficient.\",\n          \"Additional validity conditions apply but are not stated.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"validity_criteria\"}\n    },\n    {\n      \"move_id\": \"m4\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The service must preserve the owner association for each stored task.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m5\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [\"m4\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Does preserving the owner prohibit deliberate ownership changes, or only require retaining the current owner during storage?\",\n        \"alternatives\": [\n          \"The owner cannot change while the task is stored.\",\n          \"The service must retain the current owner, but deliberate reassignment may be permitted.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"ownership_change_policy\"}\n    }\n  ]\n}",
+     "refusal": null,
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798541845,
+  "id": "chatcmpl-F0PBNqcbdIFfbjKLUFh0QoGhxgrKs",
+  "model": "gpt-6.2-sol",
+  "object": "chat.completion",
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+   "completion_tokens": 1634,
+   "completion_tokens_details": {
+    "accepted_prediction_tokens": 0,
+    "audio_tokens": 0,
+    "reasoning_tokens": 611,
+    "rejected_prediction_tokens": 0
+   },
+   "prompt_tokens": 874,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0
+   },
+   "total_tokens": 2508
+  }
+ },
+ "call_id": "c002",
+ "kind": "live",
+ "slot": "02_task_list-r1/a1",
+ "status": 200
+}

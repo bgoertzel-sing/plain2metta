@@ -1,0 +1,7 @@
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "01_greeting-r1/a1: refusal transport_error; calls 1; counted 0.000000 of 9.000000"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "first call done (live): outcome refusal transport_error"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "reply size: None bytes; tokens in None, out None"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "counted so far: 0.000000 of limit 9.000000"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "no new estimate: the provider did not report token counts"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "worst case for the other 8 slots (3 calls each): 7.859592; the guard stops before the limit either way"}
+{"at": "2026-12-29T10:43:48Z", "kind": "live", "line": "stopped after the first call; run again with --continue to go on"}

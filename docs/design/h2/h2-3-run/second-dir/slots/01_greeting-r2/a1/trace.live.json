@@ -1,0 +1,124 @@
+{
+ "ledger_ref": {
+  "content_hash": "sha256:bc1fdd22c8d01391cbd2ceed605964d29895777279d2b24ba245ebe193ef90c9",
+  "ledger_id": "ledger-818471095a62d40d78de594f",
+  "version": 1
+ },
+ "moves": [
+  {
+   "clause_id": "GREET-1",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m1",
+   "reading": {
+    "ledger_term": "Greeting",
+    "phrase": ":Greeting:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 82,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 173,
+    "start": 103
+   }
+  },
+  {
+   "clause_id": "GREET-2",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m2",
+   "reading": {
+    "ledger_term": "Greeting",
+    "phrase": ":Greeting:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 82,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 246,
+    "start": 174
+   }
+  },
+  {
+   "clause_id": "GREET-2",
+   "depends_on": [
+    "m2"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "scope_resolution",
+   "move_id": "m3",
+   "reading": {
+    "alternatives": [
+     "The identifier of a request trace unrelated to that Greeting."
+    ],
+    "phrase": "the request trace identifier",
+    "scope": "The identifier of the request trace associated with that Greeting."
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 82,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 246,
+    "start": 174
+   }
+  },
+  {
+   "clause_id": "GREET-2",
+   "depends_on": [
+    "m1",
+    "m3"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m4",
+   "reading": {
+    "alternatives": [
+     "The identifier must appear in the response text.",
+     "Metadata carried with the response is sufficient."
+    ],
+    "question": "Must the identifier appear in the response text, or may it be retained in metadata carried with the response?"
+   },
+   "settlement": {
+    "hole_kind": "identifier_representation"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 246,
+    "start": 174
+   }
+  }
+ ],
+ "producer": {
+  "role": "interpreter",
+  "version": "h2.2/openai/gpt-6.2-sol"
+ },
+ "schema": "plain2metta-interpretation-trace/v2",
+ "source": {
+  "byte_length": 247,
+  "content_hash": "sha256:5e733c6045aabd8e7c3f3e2bb48e94ce1d5ae521d3019d5282f38bd0d0d91d26",
+  "path": "examples/evaluation/01_greeting.plain"
+ },
+ "trace_id": "trace-5a916c280763f71887652d60"
+}

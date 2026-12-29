@@ -1,0 +1,73 @@
+{
+ "attempt": 1,
+ "document": "02_task_list",
+ "kind": "live",
+ "ledger_calls": [
+  "c005"
+ ],
+ "record": {
+  "adapter": "openai-chat-completions",
+  "attempts": [
+   {
+    "billing": "reported",
+    "elapsed_ms": 16703,
+    "error": null,
+    "input_tokens": 874,
+    "n": 1,
+    "output_tokens": 1379,
+    "reply_hash": "sha256:0b4e0afd6606ea4faafae1625a2f52e7103652a5b1545697420a8a9aa02ec679",
+    "request_hash": "sha256:e165a8696dc64c847e1f8a8b768def9ce08276fa3279bb87ad85d4b7f31cd1ad",
+    "status": 200,
+    "stop_reason": "stop"
+   }
+  ],
+  "bounds": {
+   "max_call_s": 600,
+   "max_calls": 3,
+   "max_prompt_bytes": 65536,
+   "max_retries": 2,
+   "max_total_tokens": 100000,
+   "max_wall_s": 1800
+  },
+  "family": "openai",
+  "model": "gpt-6.2-sol",
+  "model_version": "gpt-6.2-sol",
+  "outcome": {
+   "coverage": {
+    "clauses_total": 3,
+    "clauses_untouched": [],
+    "clauses_untouched_share": "0.000",
+    "lines_total": 6,
+    "lines_touched_share": "0.500",
+    "lines_untouched": 3
+   },
+   "kind": "trace",
+   "ledger_id": "ledger-93e8ff2ef964c0fe8848ad38",
+   "refusal": null,
+   "trace_id": "trace-04b2edb25f2c87aa1298d691"
+  },
+  "prompt_hash": "sha256:23ebc9932a6213e66cb2c61e6352ee2a443d40eb0a12bdd8210103352aabc63c",
+  "run_id": "run-66791dcd2dd85d5cdc173f75",
+  "sampling": {
+   "max_output_tokens": 32000,
+   "temperature": null
+  },
+  "schema": "plain2metta-interpreter-run/v1",
+  "source": {
+   "byte_length": 295,
+   "path": "examples/evaluation/02_task_list.plain",
+   "sha256": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d"
+  },
+  "totals": {
+   "calls": 1,
+   "elapsed_ms": 16704,
+   "input_tokens": 874,
+   "output_tokens": 1379,
+   "retries": 0,
+   "unknown_billing_calls": 0
+  },
+  "transport_kind": "live"
+ },
+ "repeat": 2,
+ "slot": "02_task_list-r2"
+}
