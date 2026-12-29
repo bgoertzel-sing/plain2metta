@@ -207,7 +207,6 @@ class OpenAIChatAdapter(_Adapter):
 
     def _payload(self, system, user, settings):
         return {"model": settings.model, "max_completion_tokens": settings.max_output_tokens,
-                "n": 1,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
 
     def _parse(self, body):
