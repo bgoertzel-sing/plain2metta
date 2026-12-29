@@ -35,19 +35,26 @@ def uncovered(source: bytes, moves: Iterable[Mapping[str, Any]]) -> dict[str, An
 
 
 def coverage(source: bytes, moves: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
-    """Run-record coverage of one trace; `share` is decimal text (canonical JSON has no floats)."""
+    """Run-record coverage of one trace. The two shares are decimal text (canonical JSON has no
+    floats): `clauses_untouched_share` is untouched clauses over clauses, the share the H10 decision
+    names; `lines_touched_share` is touched lines over lines (renamed from `share`, review 1)."""
     rows = list(_lines(source, list(moves)))
     touched = sum(r[2] for r in rows)
     total = len(rows)
-    if total:
-        q = (2000 * touched + total) // (2 * total)  # thousandths, rounded half up
-        share = f"{q // 1000}.{q % 1000:03d}"
-    else:
-        share = None
+    clauses = sum(len(r[3]) for r in rows)
+    untouched = [m for r in rows if not r[2] for m in r[3]]
     return {
-        "clauses_total": sum(len(r[3]) for r in rows),
-        "clauses_untouched": [m for r in rows if not r[2] for m in r[3]],
+        "clauses_total": clauses,
+        "clauses_untouched": untouched,
+        "clauses_untouched_share": _share(len(untouched), clauses),
         "lines_total": total,
         "lines_untouched": total - touched,
-        "share": share,
+        "lines_touched_share": _share(touched, total),
     }
+
+
+def _share(part: int, whole: int) -> str | None:
+    if not whole:
+        return None
+    q = (2000 * part + whole) // (2 * whole)  # thousandths, rounded half up
+    return f"{q // 1000}.{q % 1000:03d}"

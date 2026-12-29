@@ -1,6 +1,7 @@
 # H2.5: fixes for the H2.4 findings, and the three open questions
 
-Written before any H2.5 code. Inputs: the findings and open questions of `h2-4-adversarial.md`
+Written before any H2.5 code (commit 1eeacf2), except the paragraphs that §7 lists: those were
+written with the code or after review 1, and §7 says which. Inputs: the findings and open questions of `h2-4-adversarial.md`
 (§8), the notes `h2-1-join.md` (J§) and `h2-2-harness.md` (H§), and the provider documentation
 for stop reasons (fetched 2026-12-29, quoted in §3). Nothing in H1 changes: not the trace or
 ledger schema, not the validator, not the policy. Every change below is in the H2 modules or the
@@ -47,7 +48,10 @@ J§1 "never compared" is reworded to say that ids are used only as the order of 
 
 **F4: prose with braces before the reply.** Row 4 (`extra_text`) is checked by trying each `{`
 after the start in turn, not only the first; the first one at which a JSON object parses decides.
-Only the refusal's name changes: such a reply was and is refused.
+Only the refusal's name changes: such a reply was and is refused. When the reply itself starts
+with `{` (so it is broken JSON), a later object counts only if nothing but white space follows
+it; otherwise it is an inner object of the broken JSON and the reply stays `not_json` (added
+after review 1, §7).
 
 **F5: a family named twice.** Row 12 (`family_mismatch`) is raised only when an entry names
 another family. A list that names only the run's family, but more than once, goes on to the
@@ -89,7 +93,10 @@ reply as a reading would let a provider's policy decide what the trace says. An 
 abnormal, so a new provider value is refused until someone looks at it. The stop reason stays in
 the attempt record; the refusal detail names it. `abnormal_stop` is checked right after
 `truncated` and before any parsing, like row 1. An OpenAI reply with `content` null and a refusal
-text, now `provider_reply_malformed`, becomes `abnormal_stop`.
+text, now `provider_reply_malformed`, becomes `abnormal_stop`. The refusal text is what the
+model said, so it is kept as the reply text (after any `content`, under a `[message.refusal]`
+line) and its hash goes in the attempt record; the detail names `message.refusal`, because the
+`finish_reason` is then usually the normal `stop` (added after review 1, §7).
 
 ## 4. Run record (F3, H24, H10)
 
@@ -114,9 +121,12 @@ that the token totals may be short.
 `coverage`, computed from the source and the trace's move spans the same way the join's
 `uncovered` is (the code is shared):
 
-`coverage: {clauses_total, clauses_untouched: [clause ids], lines_total, lines_untouched,
-share}`, where a line counts when it is not blank, a clause is a marked line, and `share` is
-touched lines over lines, as decimal text with three places (the canonical JSON has no floats).
+`coverage: {clauses_total, clauses_untouched: [clause ids], clauses_untouched_share, lines_total,
+lines_untouched, lines_touched_share}`, where a line counts when it is not blank and a clause is a
+marked clause id. `clauses_untouched_share` is untouched clauses over clauses (the share this
+decision names) and `lines_touched_share` is touched lines over lines, both as decimal text with
+three places (the canonical JSON has no floats), null when the whole is zero. (The first version
+had one field `share`, the line share; renamed after review 1, §7.)
 It is null for a refusal. No threshold refuses a reply: how much of a document a reading must
 cover is a question for the H3 analysis, and a partial reading is still evidence. The record
 only makes the gap visible without a second trace.
@@ -147,3 +157,19 @@ no retry and a record; a non-2xx gives `not_billed`; coverage on a full and a pa
 join's F1 rule on case-only, order-only and replaced entries; F2 on a dependency chain of
 identical moves. The whole suite is run before and after; the only accepted difference is the
 tests named here.
+
+## 7. Addendum (2026-12-29): what was not written before the code
+
+Review 1 found that the opening claim did not hold for every paragraph. The note as first
+committed (1eeacf2) is the design written before code. These parts were written later:
+
+- With the code (commit 1d9e78e): in §1, the paragraph on ties in pass 1a. 1eeacf2 said a 1a tie
+  "cannot change any status" and is broken by `move_id`. Writing the tests showed that it can
+  (two identical holes, only one of them a dependency of a later move), so the colour-refinement
+  tie-break replaced it. In §1, the sentence that the list rule covers `assertions`, and the two
+  H2.1 alteration cases it changes. All edits to `h2-1-join.md` and `h2-2-harness.md` that §5
+  plans were also made in that commit, not before it.
+- After review 1 (this commit): in §2, broken JSON that starts with `{` stays `not_json` (F4). In
+  §3, the OpenAI refusal text is kept as the reply and named in the detail. In §4, the coverage
+  field `share` is renamed `lines_touched_share`, and `clauses_untouched_share` is added. The
+  matching lines in `h2-2-harness.md` (§4 row 4, §7) change with them.

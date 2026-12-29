@@ -68,7 +68,7 @@ re-classed or dropped to make a reply pass.
 | 1b | `abnormal_stop` | the stop reason is neither the normal end nor a truncation (e.g. `refusal`, `content_filter`, `tool_use`, any unknown value), or an OpenAI `message.refusal` text is present (H2.5) |
 | 2 | `empty_reply` | reply text empty or whitespace only |
 | 3 | `not_json` | text does not start with a JSON value that parses |
-| 4 | `extra_text` | a JSON object parses but other text precedes or follows it (fences included) |
+| 4 | `extra_text` | a JSON object parses but other text precedes or follows it (fences included); a reply that starts with `{` and is broken JSON stays `not_json`, even if an inner object parses (H2.5) |
 | 5 | `bad_envelope` | not an object, wrong schema, missing/extra fields, wrong types (including a `families` entry that is not text) |
 | 6 | `wrong_document_hash` | `source_sha256` is not the hash of the document we sent |
 | 7 | `unknown_move_class` | a move class not in `MOVE_CLASSES` |
@@ -87,7 +87,7 @@ h2.2/<family>/<model>}`), and calls `validate_trace(trace, source_bytes, ledger)
 returned only if the frozen validator accepts it; a validator error becomes refusal 14/15.
 `quote` is an envelope field only: it is checked, then left out because the frozen trace schema
 has no place for it. The raw reply is kept (hash in the run record, text in the result), so
-nothing the model said is lost.
+nothing the model said is lost; an OpenAI `message.refusal` text counts as reply text (H2.5).
 
 ## 5. Adapters and transport
 
@@ -137,8 +137,8 @@ max_output_tokens}, source{path, sha256, byte_length}, prompt_hash, bounds{...},
 elapsed_ms, error|null, billing}], totals{calls, retries, input_tokens, output_tokens, elapsed_ms,
 unknown_billing_calls}, outcome{kind: trace|refusal, trace_id|null, ledger_id|null, refusal|null,
 coverage|null}}`; `status` is the HTTP status, null when no response came back; `billing` is
-`reported`, `not_billed` (non-2xx) or `unknown`; `coverage` lists untouched clauses and the share
-of touched lines (H2.5, `h2-5-fixes.md` §4); `run_id` is the
+`reported`, `not_billed` (non-2xx) or `unknown`; `coverage` lists untouched clauses with
+`clauses_untouched_share`, and `lines_touched_share` (H2.5, `h2-5-fixes.md` §4); `run_id` is the
 canonical-hash id, as for traces. Floats (temperature, seconds) are written as decimal text, the H1
 canonical-JSON rule.
 

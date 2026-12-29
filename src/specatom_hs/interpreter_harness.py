@@ -150,7 +150,8 @@ def run_interpreter(*, source_bytes: bytes, source_path: str, adapter: Any, sett
         ledger, trace = interpret_reply(
             completion.text, truncated=completion.truncated, prompt=prompt, source=source_bytes,
             model=settings.model,
-            abnormal_stop=completion.stop_reason if completion.stop_class == "abnormal" else None)
+            abnormal_stop=completion.stop_reason if completion.stop_class == "abnormal" else None,
+            abnormal_detail=completion.abnormal_detail)
     except InterpreterRefusal as exc:
         refusal = exc
 

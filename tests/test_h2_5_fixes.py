@@ -64,6 +64,22 @@ class StopReasonTests(HarnessCase):
         body["choices"][0]["message"] = {"content": json.dumps(good("openai")), "refusal": "no"}
         self.refused(ad.TransportResponse(200, body), "abnormal_stop", adapter=ad.OpenAIChatAdapter)
 
+    def test_openai_refusal_text_is_kept_and_named(self):
+        """review 1 finding 1: the refusal text is the raw reply, and the detail names the refusal, not 'stop'."""
+        from hashlib import sha256
+        said = "I can't help with that."
+        body = {"model": "m", "choices": [{"message": {"content": None, "refusal": said},
+                                           "finish_reason": "stop"}], "usage": {"prompt_tokens": 9, "completion_tokens": 4}}
+        result = self.refused(ad.TransportResponse(200, body), "abnormal_stop", adapter=ad.OpenAIChatAdapter)
+        self.assertEqual(result.reply_text, said)
+        self.assertEqual(result.record["attempts"][0]["reply_hash"], "sha256:" + sha256(said.encode()).hexdigest())
+        self.assertIn("message.refusal", result.refusal.detail)
+        self.assertNotIn("is not the normal end", result.refusal.detail)
+        body["choices"][0]["message"] = {"content": "partial", "refusal": said}
+        result = self.refused(ad.TransportResponse(200, body), "abnormal_stop", adapter=ad.OpenAIChatAdapter)
+        self.assertIn("partial", result.reply_text)
+        self.assertIn(said, result.reply_text)
+
     def test_openai_null_refusal_is_normal_and_a_bad_refusal_is_malformed(self):
         body = {"model": "m", "choices": [{"message": {"content": json.dumps(good("openai")), "refusal": None},
                                            "finish_reason": "stop"}], "usage": {"prompt_tokens": 9, "completion_tokens": 4}}
@@ -74,6 +90,21 @@ class StopReasonTests(HarnessCase):
     def test_truncation_is_named_before_an_abnormal_stop(self):
         self.assertRaisesRegex(ir.InterpreterRefusal, "^truncated", ir.decode_reply, "{", truncated=True,
                                abnormal_stop="refusal")
+
+
+class BrokenObjectTests(unittest.TestCase):
+    """review 1 note on F4: broken JSON that starts with a brace stays not_json even if it holds a whole inner object."""
+
+    def test_inner_object_does_not_make_broken_json_extra_text(self):
+        for text in ('{"a": {"b": 1}, "c": }', '  {"x": 1 {"y": 2}}', '{"a": [{"b": 1}], }'):
+            with self.subTest(text=text):
+                self.assertRaisesRegex(ir.InterpreterRefusal, "^not_json", ir.decode_reply, text, truncated=False)
+
+    def test_prose_before_an_object_is_still_extra_text(self):
+        for text in ('Here it is: {"a": 1}', '[note] {"a": 1}', 'x {bad {"a": 1}', '{a} {"a": 1}',
+                     '{"unclosed": } {"a": 1}  '):
+            with self.subTest(text=text):
+                self.assertRaisesRegex(ir.InterpreterRefusal, "^extra_text", ir.decode_reply, text, truncated=False)
 
 
 class CutReplyTests(unittest.TestCase):
@@ -194,17 +225,19 @@ class CoverageTests(unittest.TestCase):
 
     def test_partial_and_full(self):
         self.assertEqual(tc.coverage(self.SRC, self.moves((0, 5))), {
-            "clauses_total": 3, "clauses_untouched": ["B", "C"], "lines_total": 3, "lines_untouched": 2,
-            "share": "0.333"})
+            "clauses_total": 3, "clauses_untouched": ["B", "C"], "clauses_untouched_share": "0.667",
+            "lines_total": 3, "lines_untouched": 2, "lines_touched_share": "0.333"})
         full = tc.coverage(self.SRC, self.moves((0, 12), (14, 25), (26, 45)))
-        self.assertEqual((full["clauses_untouched"], full["lines_untouched"], full["share"]), ([], 0, "1.000"))
+        self.assertEqual((full["clauses_untouched"], full["clauses_untouched_share"], full["lines_untouched"],
+                          full["lines_touched_share"]), ([], "0.000", 0, "1.000"))
 
     def test_share_rounds_half_up_and_empty_source_has_none(self):
         src = b"a\nb\nc\nd\ne\nf\ng\nh\n"  # 1 of 8 = 0.125
-        self.assertEqual(tc.coverage(src, self.moves((0, 1)))["share"], "0.125")
+        self.assertEqual(tc.coverage(src, self.moves((0, 1)))["lines_touched_share"], "0.125")
         src = b"\n".join([b"x"] * 16)  # 1 of 16 = 0.0625 -> 0.063
-        self.assertEqual(tc.coverage(src, self.moves((0, 1)))["share"], "0.063")
-        self.assertIsNone(tc.coverage(b"\n \n", [])["share"])
+        self.assertEqual(tc.coverage(src, self.moves((0, 1)))["lines_touched_share"], "0.063")
+        self.assertIsNone(tc.coverage(b"\n \n", [])["lines_touched_share"])
+        self.assertIsNone(tc.coverage(src, [])["clauses_untouched_share"])  # no marked clause
 
 
 class JoinFixTests(JoinCase):

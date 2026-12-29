@@ -280,8 +280,8 @@ class HostileSourceTests(HarnessCase):
         partial = self.accepted(edited(lambda d: d["moves"].pop()))
         self.assertEqual(len(partial.trace["moves"]), 1)
         self.assertEqual(partial.record["outcome"]["coverage"], {
-            "clauses_total": 4, "clauses_untouched": ["C-2", "C-3", "C-4"], "lines_total": 7,
-            "lines_untouched": 6, "share": "0.143"})
+            "clauses_total": 4, "clauses_untouched": ["C-2", "C-3", "C-4"], "clauses_untouched_share": "0.750",
+            "lines_total": 7, "lines_untouched": 6, "lines_touched_share": "0.143"})
         full = self.accepted(edited(lambda d: d["moves"].extend([noon_move(0), noon_move(1)])))
         join = tj.join_traces(SRC, (partial.trace, partial.ledger), (full.trace, full.ledger))
         name = "a" if join["sides"]["a"]["trace_id"] == partial.trace["trace_id"] else "b"

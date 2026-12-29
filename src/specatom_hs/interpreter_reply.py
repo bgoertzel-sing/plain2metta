@@ -163,16 +163,19 @@ def is_json_prefix(text: str, start: int = 0) -> bool:
                 return False
 
 
-def decode_reply(text: str, *, truncated: bool, abnormal_stop: str | None = None) -> Any:
+def decode_reply(text: str, *, truncated: bool, abnormal_stop: str | None = None,
+                 abnormal_detail: str | None = None) -> Any:
     """Steps 1-4 (+ duplicate keys / NaN as bad_envelope): the text must be exactly one JSON value.
 
     abnormal_stop: the provider's stop reason when it is neither the normal end nor a truncation
-    (h2-5-fixes.md s3); such a reply is refused before it is read.
+    (h2-5-fixes.md s3); such a reply is refused before it is read. abnormal_detail, when given,
+    replaces the default detail (the stop reason alone may be normal, e.g. OpenAI message.refusal).
     """
     if truncated:  # first: a reply that is empty because thinking used the whole limit is truncated
         _refuse("truncated", "provider stopped at the output token limit")
     if abnormal_stop is not None:
-        _refuse("abnormal_stop", f"provider stop reason {abnormal_stop!r} is not the normal end of a reply")
+        _refuse("abnormal_stop", abnormal_detail
+                or f"provider stop reason {abnormal_stop!r} is not the normal end of a reply")
     if not isinstance(text, str) or not text.strip():
         _refuse("empty_reply", "reply text is empty")
     lead = len(text) - len(text.lstrip())
@@ -181,14 +184,19 @@ def decode_reply(text: str, *, truncated: bool, abnormal_stop: str | None = None
     except json.JSONDecodeError as exc:
         if text[lead] in "{[" and is_json_prefix(text, lead):
             _refuse("truncated", f"JSON ends early ({exc.msg} at {exc.pos})")
+        # F4: try each later brace, not only the first. When the reply itself starts with "{", a later
+        # object counts only if nothing but whitespace follows it: otherwise it is an inner object of
+        # broken JSON, which stays not_json (review 1 note on F4)
+        braced = text[lead] == "{"
         first = text.find("{", lead + 1)
-        while first != -1:  # F4: try each brace, not only the first
+        while first != -1:
             try:
-                _DECODER.raw_decode(text, first)
+                _, stop = _DECODER.raw_decode(text, first)
             except (ValueError, RecursionError):
-                first = text.find("{", first + 1)
-            else:
+                stop = None
+            if stop is not None and not (braced and text[stop:].strip()):
                 _refuse("extra_text", f"{first - lead} characters of text precede the JSON object")
+            first = text.find("{", first + 1)
         _refuse("not_json", f"{exc.msg} at {exc.pos}")
     except ValueError as exc:
         _refuse("bad_envelope", str(exc))
@@ -296,7 +304,8 @@ def build_from_reply(value: Mapping[str, Any], prompt: InterpreterPrompt, source
 
 
 def interpret_reply(text: str, *, truncated: bool, prompt: InterpreterPrompt, source: bytes,
-                    model: str, abnormal_stop: str | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    value = decode_reply(text, truncated=truncated, abnormal_stop=abnormal_stop)
+                    model: str, abnormal_stop: str | None = None,
+                    abnormal_detail: str | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    value = decode_reply(text, truncated=truncated, abnormal_stop=abnormal_stop, abnormal_detail=abnormal_detail)
     check_reply(value, prompt, source)
     return build_from_reply(value, prompt, source, model)

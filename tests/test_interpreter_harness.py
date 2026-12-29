@@ -166,7 +166,8 @@ class GoodReplyTests(unittest.TestCase):
                                           "ledger_id": result.ledger["ledger_id"], "refusal": None,
                                           "coverage": rec["outcome"]["coverage"]})
         self.assertEqual(set(rec["outcome"]["coverage"]), {
-            "clauses_total", "clauses_untouched", "lines_total", "lines_untouched", "share"})
+            "clauses_total", "clauses_untouched", "clauses_untouched_share", "lines_total", "lines_untouched",
+            "lines_touched_share"})
         self.assertEqual(rec["run_id"], hz.run_id(rec))
         json.dumps(rec, allow_nan=False)
 

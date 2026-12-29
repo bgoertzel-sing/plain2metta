@@ -89,6 +89,8 @@ class Completion:
     output_tokens: int | None
     model_version: str | None
     status: int | None = None
+    # why the reply is abnormal when the stop reason alone does not say it (OpenAI message.refusal)
+    abnormal_detail: str | None = None
 
     @property
     def truncated(self) -> bool:
@@ -198,7 +200,8 @@ class OpenAIChatAdapter(_Adapter):
     family = "openai"
     name = "openai-chat-completions"
     api = "openai.chat_completions"
-    # docs: Chat Completions create, choices[].finish_reason (2026-12-29)
+    # docs: https://platform.openai.com/docs/api-reference/chat/create, choices[].finish_reason and
+    # choices[].message.refusal (read 2026-12-29)
     NORMAL_STOPS = ("stop",)
     TRUNCATED_STOPS = ("length",)
 
@@ -226,8 +229,12 @@ class OpenAIChatAdapter(_Adapter):
             raise ProviderReplyMalformed("finish_reason missing")
         usage = body.get("usage") if isinstance(body.get("usage"), Mapping) else {}
         model = body.get("model") if isinstance(body.get("model"), str) else None
-        stop_class = "abnormal" if refused else self.stop_class(stop)
-        return Completion(content or "", stop_class, stop,
+        if refused:  # the refusal text is what the model said: keep it as the reply (h2-5-fixes.md s3)
+            text = refusal if not content else content + "\n\n[message.refusal]\n" + refusal
+            return Completion(text, "abnormal", stop, _count(usage.get("prompt_tokens")),
+                              _count(usage.get("completion_tokens")), model,
+                              abnormal_detail=f"provider set message.refusal (finish_reason {stop!r})")
+        return Completion(content, self.stop_class(stop), stop,
                           _count(usage.get("prompt_tokens")), _count(usage.get("completion_tokens")), model)
 
 
