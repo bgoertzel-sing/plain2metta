@@ -19,7 +19,9 @@ Consequence, accepted on purpose: a reworded alternative ("users without a print
 "printer-less users") is also structural. A program cannot tell rewording from a new option, and
 for a list the set of options is the content (a hole's `alternatives` are its answer set). Erring
 this way shows a disagreement that may be harmless; the other way can hide a real one.
-`depends_on` keeps its own rule (compared through the pairing).
+`depends_on` keeps its own rule (compared through the pairing). The rule covers every list of text in a
+reading, `assertions` too: two H2.1 alteration cases (`test_trace_join_alterations`, a replaced
+`assertions` entry and replaced `alternatives`) expected `text` and now expect `structural`.
 
 **F2: pair content-identical moves by their dependencies first.** Pass 1 (`identical`) becomes
 two steps, still inside one clause:
@@ -29,8 +31,16 @@ two steps, still inside one clause:
   dependencies qualify at once, so chains pair in dependency order.
 - 1b: the old pass 1 on what is left (ties broken by `move_id`).
 
-Within 1a a tie can only be between moves equal in content and in (paired) dependencies, so
-breaking it by `move_id` cannot change any status. `move_id` is still never compared as content;
+A tie in 1a can still matter: two identical holes, only one of which a later move depends on.
+Their own dependencies are equal, so 1a alone would pair them by `move_id` and the dependent
+move would then disagree. So among 1a candidates the one in the **same dependency shape** is
+preferred: each move gets an id-free colour (its content, refined round by round by the colours
+of what it depends on, in order, and of what depends on it, until the partition stops
+splitting, as in colour refinement for graphs). Only then is the lowest `move_id` taken. The
+colour only breaks ties; it never pairs moves whose content or dependencies differ, and every
+pair is still compared field by field, so a wrong tie-break shows as a difference, never as
+agreement. Found while writing the tests: the dependency-first rule alone fails this case
+(`test_f2_identical_holes_told_apart_by_their_dependents`). `move_id` is still never compared as content;
 J§1 "never compared" is reworded to say that ids are used only as the order of last resort.
 
 ## 2. Interpreter reply (H§4)

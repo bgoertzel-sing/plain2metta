@@ -64,18 +64,19 @@ re-classed or dropped to make a reply pass.
 
 | # | refusal kind | trigger |
 |---|---|---|
-| 1 | `truncated` | provider stop reason says the token limit was hit, or the JSON ends early |
+| 1 | `truncated` | the adapter puts the stop reason in class `truncated` (token limit, context window, server timeout; H2.5), or the JSON ends early: it does not parse and, trailing white space aside, is a proper prefix of some JSON text |
+| 1b | `abnormal_stop` | the stop reason is neither the normal end nor a truncation (e.g. `refusal`, `content_filter`, `tool_use`, any unknown value), or an OpenAI `message.refusal` text is present (H2.5) |
 | 2 | `empty_reply` | reply text empty or whitespace only |
 | 3 | `not_json` | text does not start with a JSON value that parses |
 | 4 | `extra_text` | a JSON object parses but other text precedes or follows it (fences included) |
-| 5 | `bad_envelope` | not an object, wrong schema, missing/extra fields, wrong types |
+| 5 | `bad_envelope` | not an object, wrong schema, missing/extra fields, wrong types (including a `families` entry that is not text) |
 | 6 | `wrong_document_hash` | `source_sha256` is not the hash of the document we sent |
 | 7 | `unknown_move_class` | a move class not in `MOVE_CLASSES` |
 | 8 | `span_outside_document` | a move/grounding/citation span outside `[0, byte_length)` |
 | 9 | `quote_not_in_source` | `quote` occurs nowhere in the source |
 | 10 | `span_quote_mismatch` | `quote` occurs, but not at the stated span |
 | 11 | `missing_family` | `families` / grounding `family` absent or empty |
-| 12 | `family_mismatch` | a family other than the run's own family is claimed |
+| 12 | `family_mismatch` | a family other than the run's own family is claimed (the run's own family listed twice goes to the validator: `trace_invalid`) |
 | 13 | `sink_unavailable` | `human_answer` or `consensus` used by a single interpreter |
 | 14 | `cyclic_dependency` | the validator reports `cycle` |
 | 15 | `trace_invalid` | any other validator code (detail carries the code, e.g. `bad_reading`) |
@@ -102,6 +103,10 @@ Temperature is optional: unset means not sent and recorded as null, because some
 no longer take it. Anthropic thinking blocks are the provider's labelled reasoning, not the reply:
 they are not parsed, but their tokens count as output and against `max_output_tokens`.
 Status 429/5xx and transport timeouts are `retryable`; other non-2xx are `fatal`.
+Each adapter sorts the provider's stop reason into `normal` (Anthropic `end_turn`, OpenAI `stop`),
+`truncated` (`max_tokens`, `model_context_window_exceeded`, `server_timeout`; `length`) or
+`abnormal` (everything else, known or not); see `h2-5-fixes.md` §3 for the sources. Any other
+exception raised by the transport is wrapped as `TransportException` (H2.5).
 
 ## 6. Bounds and retries (A.2 rule 7)
 
@@ -112,7 +117,9 @@ call), `max_output_tokens` (sent to the provider; a reply that reports more is r
 Reaching any bound ends the run with a refusal naming it: `time_limit`, `call_time_limit`,
 `prompt_too_large`, `token_limit`, `call_limit`, `retry_limit`, plus `usage_unreported` when a
 provider omits token counts (we cannot enforce a token bound without them) and `transport_error`
-for a fatal status and `provider_reply_malformed` for a body without the documented shape.
+for a fatal status and `provider_reply_malformed` for a body without the documented shape, and
+`transport_exception` when the transport raises anything else (H2.5): it is never retried, since
+the provider may have received, run and billed the request.
 `max_call_s` is a contract with the transport: the harness cannot interrupt a transport that ignores
 its deadline, but it refuses the late reply. Token counts are known only after a call, so what
 limits spending in advance is `max_calls` x (`max_prompt_bytes` + `max_output_tokens`).
@@ -127,8 +134,11 @@ Clock and sleep are injected, so the bound tests are deterministic and take no r
 `{schema, run_id, transport_kind, family, adapter, model, model_version, sampling{temperature,
 max_output_tokens}, source{path, sha256, byte_length}, prompt_hash, bounds{...}, attempts[
 {n, request_hash, reply_hash|null, status, stop_reason, input_tokens, output_tokens,
-elapsed_ms, error|null}], totals{calls, retries, input_tokens, output_tokens, elapsed_ms},
-outcome{kind: trace|refusal, trace_id|null, ledger_id|null, refusal|null}}`; `run_id` is the
+elapsed_ms, error|null, billing}], totals{calls, retries, input_tokens, output_tokens, elapsed_ms,
+unknown_billing_calls}, outcome{kind: trace|refusal, trace_id|null, ledger_id|null, refusal|null,
+coverage|null}}`; `status` is the HTTP status, null when no response came back; `billing` is
+`reported`, `not_billed` (non-2xx) or `unknown`; `coverage` lists untouched clauses and the share
+of touched lines (H2.5, `h2-5-fixes.md` §4); `run_id` is the
 canonical-hash id, as for traces. Floats (temperature, seconds) are written as decimal text, the H1
 canonical-JSON rule.
 

@@ -9,6 +9,7 @@ from collections import Counter
 from typing import Any, Callable, Mapping
 
 from . import interpretation_trace as it
+from .trace_coverage import uncovered
 
 JOIN_SCHEMA = "plain2metta-trace-join/v1"
 
@@ -75,14 +76,72 @@ def _fold(value: Any) -> Any:
     if isinstance(value, str):
         return " ".join(value.casefold().split())
     if isinstance(value, list):
-        return sorted(_fold(v) for v in value)
+        return sorted((_fold(v) for v in value), key=it.canonical_json)
     return value
 
 
 def _text_level(a: Any, b: Any) -> str:
-    if type(a) is not type(b) or (isinstance(a, list) and len(a) != len(b)):
+    """A list entry with no counterpart (case and whitespace aside) is structural (H2.5 F1)."""
+    if type(a) is not type(b):
         return "structural"
-    return "surface" if _fold(a) == _fold(b) else "text"
+    same = _fold(a) == _fold(b)
+    if isinstance(a, list):
+        return "surface" if same else "structural"
+    return "surface" if same else "text"
+
+
+def _colors(traces: list[Mapping[str, Any]]) -> list[dict[str, str]]:
+    """Id-free colour of each move: its content, refined by the colours of what it depends on (in
+    order) and of what depends on it, until the partition stops splitting. Equal colours across the
+    two sides mean the same content in the same dependency shape; only ever used to break ties."""
+    def h(value: Any) -> str:
+        return it.content_hash(value)
+
+    sides = [list(t["moves"]) for t in traces]
+    users = [{m["move_id"]: [] for m in moves} for moves in sides]
+    for side_users, moves in zip(users, sides):
+        for m in moves:
+            for d in m["depends_on"]:
+                side_users.setdefault(d, []).append(m["move_id"])
+    colour = [{m["move_id"]: h(_content(m)) for m in moves} for moves in sides]
+    for _ in range(sum(len(moves) for moves in sides)):
+        new = [{m["move_id"]: h([c[m["move_id"]], [c.get(d, "") for d in m["depends_on"]],
+                                 sorted(c[u] for u in u_of[m["move_id"]])]) for m in moves}
+               for c, u_of, moves in zip(colour, users, sides)]
+        if len({v for c in new for v in c.values()}) == len({v for c in colour for v in c.values()}):
+            break
+        colour = new
+    return colour
+
+
+def _pair_by_dependencies(by_clause: dict[Any, tuple[list[Move], list[Move]]],
+                          traces: list[Mapping[str, Any]]) -> dict[Any, list]:
+    """Pass 1a (H2.5 F2): pair content-identical moves whose dependencies are already paired with
+    each other, repeating until nothing new pairs; among several such candidates, prefer the one in
+    the same dependency shape (same colour), then the lowest move_id. Removes the paired moves."""
+    colour_a, colour_b = _colors(traces)
+    found: dict[Any, list] = {key: [] for key in by_clause}
+    a_to_b: dict[str, str] = {}
+    changed = True
+    while changed:
+        changed = False
+        for key in sorted(by_clause):
+            left, right = by_clause[key]
+            for l in sorted(left, key=lambda m: m["move_id"]):
+                mapped = [a_to_b.get(d) for d in l["depends_on"]]
+                if None in mapped:
+                    continue
+                candidates = [r for r in sorted(right, key=lambda m: m["move_id"])
+                              if _content(r) == _content(l) and r["depends_on"] == mapped]
+                match = next((r for r in candidates if colour_b[r["move_id"]] == colour_a[l["move_id"]]),
+                             candidates[0] if candidates else None)
+                if match is not None:
+                    found[key].append((l, match, "identical"))
+                    a_to_b[l["move_id"]] = match["move_id"]
+                    left.remove(l)
+                    right.remove(match)
+                    changed = True
+    return found
 
 
 def _difference(field: str, a: Any, b: Any, level: str) -> dict[str, Any]:
@@ -160,16 +219,7 @@ def _ledger_differences(a: Mapping[str, Any], b: Mapping[str, Any]) -> list[dict
 
 
 def _uncovered(source: bytes, moves: list[Move]) -> dict[str, Any]:
-    clauses, lines, start = [], [], 0
-    for raw in source.split(b"\n"):
-        end = start + len(raw)
-        if raw.strip() and not any(m["span"]["start"] < end and start < m["span"]["end"] for m in moves):
-            markers = [m.decode("utf-8", "replace") for m in it._MARKER.findall(raw)]
-            clauses += [{"clause_id": m, "start": start, "end": end} for m in markers]
-            if not markers:
-                lines.append({"start": start, "end": end})
-        start = end + 1
-    return {"clauses": clauses, "other_lines": lines}
+    return uncovered(source, moves)
 
 
 def _brief(move: Move) -> dict[str, Any]:
@@ -194,9 +244,11 @@ def join_traces(source_bytes: bytes, first: Side, second: Side) -> dict[str, Any
             by_clause.setdefault((start, marker or ""), ([], []))[index].append(move)
 
     matched, unaligned = [], []
+    first = _pair_by_dependencies(by_clause, traces)
     for (start, marker), (left, right) in sorted(by_clause.items(), key=lambda kv: kv[0]):
         clause = {"clause_id": marker or None, "line_start": start}
         found, rest_a, rest_b = _align(left, right)
+        found = first[(start, marker)] + found
         matched += [(clause, a, b, basis) for a, b, basis in sorted(found, key=lambda p: p[0]["move_id"])]
         for side, rest, other in (("a", rest_a, rest_b), ("b", rest_b, rest_a)):
             unaligned += [{"side": side, "clause": clause, "reason": "ambiguous" if other else "no_counterpart",

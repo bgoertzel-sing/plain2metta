@@ -39,10 +39,11 @@ class ExactAlterationTests(unittest.TestCase):
                                    "move_id": "W-GREET-1", "move_class": "world_assumption",
                                    "reading": {"predicate": "request", "world": "closed"}})
         cases = [
-            ("01_greeting", "R-GREET-2", "assertions", ["changed"], "text", None),
+            # A replaced list entry is structural (H2.5 F1, h2-5-fixes.md s1); H2.1 had "text".
+            ("01_greeting", "R-GREET-2", "assertions", ["changed"], "structural", None),
             ("01_greeting", "R-GREET-1", "default", "changed", "text", None),
             ("02_task_list", "R-TASK-2", "scope", "changed", "text", None),
-            ("02_task_list", "H-TASK-1", "alternatives", ["changed", "other"], "text", None),
+            ("02_task_list", "H-TASK-1", "alternatives", ["changed", "other"], "structural", None),
             ("03_forecast", "R-FORECAST-1", "evaluated_at", "changed", "text", None),
             ("01_greeting", "W-GREET-1", "world", "open", "structural", add_world),
         ]

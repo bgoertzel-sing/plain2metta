@@ -163,7 +163,10 @@ class GoodReplyTests(unittest.TestCase):
         self.assertEqual((rec["totals"]["input_tokens"], rec["totals"]["output_tokens"]), (1234, 567))
         self.assertEqual(rec["totals"]["elapsed_ms"], 2500)
         self.assertEqual(rec["outcome"], {"kind": "trace", "trace_id": result.trace["trace_id"],
-                                          "ledger_id": result.ledger["ledger_id"], "refusal": None})
+                                          "ledger_id": result.ledger["ledger_id"], "refusal": None,
+                                          "coverage": rec["outcome"]["coverage"]})
+        self.assertEqual(set(rec["outcome"]["coverage"]), {
+            "clauses_total", "clauses_untouched", "lines_total", "lines_untouched", "share"})
         self.assertEqual(rec["run_id"], hz.run_id(rec))
         json.dumps(rec, allow_nan=False)
 

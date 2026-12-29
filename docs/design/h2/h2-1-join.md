@@ -17,7 +17,7 @@ It makes no model calls and does not decide which side is right.
   therefore gives the same bytes.
 
 **For H2.2:** a generated trace needs nothing beyond the H1 schema. `move_id` is free: it is
-never compared. Quote `phrase` exactly from the source and use the ledger's term names,
+never compared as content, only used to break ties (H2.5). Quote `phrase` exactly from the source and use the ledger's term names,
 because these are what moves are aligned on.
 
 ## 2. Join key (H1 question Q5)
@@ -41,14 +41,16 @@ alignment runs in passes, each on the moves still left, always within one clause
 
 | pass | basis | pairs moves with |
 |---|---|---|
-| 1 | `identical` | the same class, span, reading, sink and settlement |
+| 1a | `identical` | the same class, span, reading, sink and settlement, and dependencies already paired with each other (repeated until nothing new pairs; H2.5) |
+| 1b | `identical` | the same class, span, reading, sink and settlement |
 | 2 | `anchor_and_span` | the same class, anchor and span |
 | 3 | `anchor` | the same class and anchor |
 | 4 | `only_one_of_class` | the same class, when each side has exactly one left |
 | 5 | `only_one_in_clause` | any class, when each side has exactly one left in the clause |
 
 Passes 2 and 3 pair only when each side has exactly one candidate. In pass 1 surplus
-duplicates stay unpaired, and ties are broken by `move_id`. Every pair states its basis.
+duplicates stay unpaired. A tie in 1a goes to the candidate in the same dependency shape (an
+id-free colour, `h2-5-fixes.md` §1), then, as in 1b, to the lowest `move_id`. Every pair states its basis.
 Passes 4 and 5 pair by elimination: they say "compare these two", not "these are the
 same move".
 
@@ -62,9 +64,9 @@ every difference is listed with field, both values and level:
 
 | level | fields |
 |---|---|
-| `structural` | move class, span, sink, `depends_on`, `ledger_term`, `phrase`, `world`, `citation_span`, `hole_kind`; a field or list entry only one side has; the grounded term's ledger entry missing or citing another span |
+| `structural` | move class, span, sink, `depends_on`, `ledger_term`, `phrase`, `world`, `citation_span`, `hole_kind`; a field or list entry only one side has (list entries compared after case and white space are set aside, so a reworded entry counts; H2.5); the grounded term's ledger entry missing or citing another span |
 | `text` | other reading text, settlement question and answer, the grounded term's definition text |
-| `surface` | such text differing only in case or whitespace, or a list (including `depends_on`) only in order |
+| `surface` | such text differing only in case or whitespace, or a list (including `depends_on`) only in order or in the case or white space of its entries |
 | `record` | `answered_at`, `skeptic_budget` |
 
 A program cannot tell rewording from a changed meaning. A pair whose differences are all
