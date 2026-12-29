@@ -1,0 +1,73 @@
+{
+  "schema": "plain2metta-interpreter-reply/v1",
+  "source_sha256": "sha256:5e733c6045aabd8e7c3f3e2bb48e94ce1d5ae521d3019d5282f38bd0d0d91d26",
+  "groundings": [
+    {
+      "term": "Greeting",
+      "grounding": "A text response associated with a request trace.",
+      "family": "openai",
+      "source_span": {"start": 18, "end": 82},
+      "quote": "- :Greeting: is a text response associated with a request trace."
+    }
+  ],
+  "moves": [
+    {
+      "move_id": "m1",
+      "move_class": "term_grounding",
+      "clause_id": "GREET-1",
+      "span": {"start": 103, "end": 173},
+      "quote": "- [id:GREET-1] The service shall return a :Greeting: for each request.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {"ledger_term": "Greeting", "phrase": ":Greeting:"},
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 82}}
+    },
+    {
+      "move_id": "m2",
+      "move_class": "term_grounding",
+      "clause_id": "GREET-2",
+      "span": {"start": 174, "end": 246},
+      "quote": "- [id:GREET-2] The :Greeting: shall retain the request trace identifier.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {"ledger_term": "Greeting", "phrase": ":Greeting:"},
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 82}}
+    },
+    {
+      "move_id": "m3",
+      "move_class": "scope_resolution",
+      "clause_id": "GREET-2",
+      "span": {"start": 174, "end": 246},
+      "quote": "- [id:GREET-2] The :Greeting: shall retain the request trace identifier.",
+      "depends_on": ["m2"],
+      "families": ["openai"],
+      "reading": {
+        "phrase": "the request trace identifier",
+        "scope": "The identifier of the request trace associated with that Greeting.",
+        "alternatives": ["The identifier of a request trace unrelated to that Greeting."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 82}}
+    },
+    {
+      "move_id": "m4",
+      "move_class": "hole_declaration",
+      "clause_id": "GREET-2",
+      "span": {"start": 174, "end": 246},
+      "quote": "- [id:GREET-2] The :Greeting: shall retain the request trace identifier.",
+      "depends_on": ["m1", "m3"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Must the identifier appear in the response text, or may it be retained in metadata carried with the response?",
+        "alternatives": [
+          "The identifier must appear in the response text.",
+          "Metadata carried with the response is sufficient."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "identifier_representation"}
+    }
+  ]
+}

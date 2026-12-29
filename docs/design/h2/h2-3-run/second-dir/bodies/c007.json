@@ -1,0 +1,42 @@
+{
+ "body": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "annotations": [],
+     "content": "{\n  \"schema\": \"plain2metta-interpreter-reply/v1\",\n  \"source_sha256\": \"sha256:5e733c6045aabd8e7c3f3e2bb48e94ce1d5ae521d3019d5282f38bd0d0d91d26\",\n  \"groundings\": [\n    {\n      \"term\": \"Greeting\",\n      \"grounding\": \"A text response associated with a request trace.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 18, \"end\": 82},\n      \"quote\": \"- :Greeting: is a text response associated with a request trace.\"\n    }\n  ],\n  \"moves\": [\n    {\n      \"move_id\": \"m1\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"GREET-1\",\n      \"span\": {\"start\": 103, \"end\": 173},\n      \"quote\": \"- [id:GREET-1] The service shall return a :Greeting: for each request.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Greeting\",\n        \"phrase\": \":Greeting:\",\n        \"assertions\": [\"The service must return a Greeting for each request.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 82}}\n    },\n    {\n      \"move_id\": \"m2\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"GREET-2\",\n      \"span\": {\"start\": 174, \"end\": 246},\n      \"quote\": \"- [id:GREET-2] The :Greeting: shall retain the request trace identifier.\",\n      \"depends_on\": [\"m1\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Greeting\",\n        \"phrase\": \":Greeting:\",\n        \"assertions\": [\"The Greeting must retain the identifier of its associated request trace.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 82}}\n    },\n    {\n      \"move_id\": \"m3\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"GREET-2\",\n      \"span\": {\"start\": 174, \"end\": 246},\n      \"quote\": \"- [id:GREET-2] The :Greeting: shall retain the request trace identifier.\",\n      \"depends_on\": [\"m2\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Must the request trace identifier appear in the response text, or is retaining it in response metadata sufficient?\",\n        \"alternatives\": [\n          \"The identifier must appear in the response text.\",\n          \"Response metadata is sufficient even if the identifier does not appear in the text.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"unspecified_identifier_representation\"}\n    }\n  ]\n}",
+     "refusal": null,
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798541934,
+  "id": "chatcmpl-F0PCo4A9ZrGe43UBeXb3mzl5H7fXk",
+  "model": "gpt-6.2-sol",
+  "object": "chat.completion",
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+   "completion_tokens": 779,
+   "completion_tokens_details": {
+    "accepted_prediction_tokens": 0,
+    "audio_tokens": 0,
+    "reasoning_tokens": 111,
+    "rejected_prediction_tokens": 0
+   },
+   "prompt_tokens": 847,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0
+   },
+   "total_tokens": 1626
+  }
+ },
+ "call_id": "c007",
+ "kind": "live",
+ "slot": "01_greeting-r3/a1",
+ "status": 200
+}

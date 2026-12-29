@@ -1,0 +1,24 @@
+{
+ "api": "openai.chat_completions",
+ "kind": "live",
+ "limit_micro": 9000000,
+ "max_attempts": 2,
+ "model": "gpt-6.2-sol",
+ "order": [
+  "01_greeting-r1",
+  "02_task_list-r1",
+  "03_forecast-r1",
+  "01_greeting-r2",
+  "02_task_list-r2",
+  "03_forecast-r2",
+  "01_greeting-r3",
+  "02_task_list-r3",
+  "03_forecast-r3"
+ ],
+ "prices_per_m": {
+  "input": "2",
+  "output": "10"
+ },
+ "provider": "openai",
+ "schema": "plain2metta-h2.3-run-meta/v1"
+}

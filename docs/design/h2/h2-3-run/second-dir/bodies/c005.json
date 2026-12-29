@@ -1,0 +1,42 @@
+{
+ "body": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "annotations": [],
+     "content": "{\n  \"schema\": \"plain2metta-interpreter-reply/v1\",\n  \"source_sha256\": \"sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d\",\n  \"groundings\": [\n    {\n      \"term\": \"Task\",\n      \"grounding\": \"A named unit of work owned by a User.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 18, \"end\": 69},\n      \"quote\": \"- :Task: is a named unit of work owned by a :User:.\"\n    }\n  ],\n  \"moves\": [\n    {\n      \"move_id\": \"m1\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The requirement assigns the act of adding a valid Task to the task list to a User.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m2\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-2\",\n      \"span\": {\"start\": 156, \"end\": 219},\n      \"quote\": \"- [id:TASK-2] The service shall reject a :Task: without a name.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The service must reject a candidate Task that lacks the name required by the Task definition.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m3\",\n      \"move_class\": \"scope_resolution\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [\"m1\", \"m2\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"phrase\": \"valid :Task:\",\n        \"scope\": \"Validity for addition excludes a candidate without a name; this does not establish that having a name is sufficient.\",\n        \"alternatives\": [\"Validity for addition can include a candidate without a name.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 156, \"end\": 219}}\n    },\n    {\n      \"move_id\": \"m4\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [\"m1\", \"m3\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"What, if anything, is required for validity beyond being a named unit of work owned by a User?\",\n        \"alternatives\": [\"Meeting the Task definition is sufficient.\", \"Addition requires further validation criteria.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"unspecified_validation_criteria\"}\n    },\n    {\n      \"move_id\": \"m5\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"The service must preserve the owner of every stored Task.\", \"The owner referred to is the User who owns the Task.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m6\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [\"m5\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Does preservation prohibit all ownership changes, or must the service retain the recorded owner unless an explicit transfer changes it?\",\n        \"alternatives\": [\"The owner must remain unchanged for as long as the Task is stored.\", \"The service must retain the recorded owner, but an explicit transfer may replace it.\"]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"unspecified_ownership_change_policy\"}\n    }\n  ]\n}",
+     "refusal": null,
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798541896,
+  "id": "chatcmpl-F0PCCE5gMGJp5QQe3I5ezTh22e3dk",
+  "model": "gpt-6.2-sol",
+  "object": "chat.completion",
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+   "completion_tokens": 1379,
+   "completion_tokens_details": {
+    "accepted_prediction_tokens": 0,
+    "audio_tokens": 0,
+    "reasoning_tokens": 158,
+    "rejected_prediction_tokens": 0
+   },
+   "prompt_tokens": 874,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0
+   },
+   "total_tokens": 2253
+  }
+ },
+ "call_id": "c005",
+ "kind": "live",
+ "slot": "02_task_list-r2/a1",
+ "status": 200
+}

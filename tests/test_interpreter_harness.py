@@ -361,6 +361,13 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(req.payload["max_completion_tokens"], 4000)
         self.assertEqual((a.family, o.family), ("anthropic", "openai"))
 
+    def test_openai_request_holds_only_supported_fields(self):
+        # gpt-6.2-sol refuses "n" with status 400 (unsupported_parameter), even as 1; the default is one choice
+        prompt = ip.build_interpreter_prompt(SRC, PATH, "openai")
+        transport = FakeTransport([])
+        req = ad.OpenAIChatAdapter(transport).build_request(prompt, ad.SamplingSettings("gpt-test-1"), 60)
+        self.assertEqual(set(req.payload), {"model", "max_completion_tokens", "messages"})
+
     def test_unset_temperature_is_not_sent_and_is_recorded_as_null(self):
         settings = ad.SamplingSettings(model="claude-test-1", max_output_tokens=4000)
         result, transport, _ = run([anthropic_body(text_of(good_reply()))], settings=settings)

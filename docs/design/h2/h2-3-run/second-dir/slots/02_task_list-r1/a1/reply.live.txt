@@ -1,0 +1,99 @@
+{
+  "schema": "plain2metta-interpreter-reply/v1",
+  "source_sha256": "sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d",
+  "groundings": [
+    {
+      "term": "Task",
+      "grounding": "A named unit of work owned by a user.",
+      "family": "openai",
+      "source_span": {"start": 18, "end": 69},
+      "quote": "- :Task: is a named unit of work owned by a :User:."
+    }
+  ],
+  "moves": [
+    {
+      "move_id": "m1",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-1",
+      "span": {"start": 90, "end": 155},
+      "quote": "- [id:TASK-1] A :User: shall add a valid :Task: to the task list.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Task",
+        "phrase": ":Task:",
+        "assertions": ["The user is the actor required to add a valid task to the task list."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m2",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-2",
+      "span": {"start": 156, "end": 219},
+      "quote": "- [id:TASK-2] The service shall reject a :Task: without a name.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Task",
+        "phrase": ":Task:",
+        "assertions": ["The service must reject a candidate task that lacks a name."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m3",
+      "move_class": "hole_declaration",
+      "clause_id": "TASK-1",
+      "span": {"start": 90, "end": 155},
+      "quote": "- [id:TASK-1] A :User: shall add a valid :Task: to the task list.",
+      "depends_on": ["m1", "m2"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Are having a name and being owned by a user sufficient for a task to be valid for addition?",
+        "alternatives": [
+          "A name and a user owner are sufficient.",
+          "Additional validity conditions apply but are not stated."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "validity_criteria"}
+    },
+    {
+      "move_id": "m4",
+      "move_class": "term_grounding",
+      "clause_id": "TASK-3",
+      "span": {"start": 220, "end": 294},
+      "quote": "- [id:TASK-3] The service shall preserve the owner of every stored :Task:.",
+      "depends_on": [],
+      "families": ["openai"],
+      "reading": {
+        "ledger_term": "Task",
+        "phrase": ":Task:",
+        "assertions": ["The service must preserve the owner association for each stored task."]
+      },
+      "sink": "source_evidence",
+      "settlement": {"citation_span": {"start": 18, "end": 69}}
+    },
+    {
+      "move_id": "m5",
+      "move_class": "hole_declaration",
+      "clause_id": "TASK-3",
+      "span": {"start": 220, "end": 294},
+      "quote": "- [id:TASK-3] The service shall preserve the owner of every stored :Task:.",
+      "depends_on": ["m4"],
+      "families": ["openai"],
+      "reading": {
+        "question": "Does preserving the owner prohibit deliberate ownership changes, or only require retaining the current owner during storage?",
+        "alternatives": [
+          "The owner cannot change while the task is stored.",
+          "The service must retain the current owner, but deliberate reassignment may be permitted."
+        ]
+      },
+      "sink": "hole",
+      "settlement": {"hole_kind": "ownership_change_policy"}
+    }
+  ]
+}

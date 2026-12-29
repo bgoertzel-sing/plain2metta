@@ -1,0 +1,180 @@
+{
+ "ledger_ref": {
+  "content_hash": "sha256:0ff6210b2a9f8152a362f49db76422f0ec385d56d0f1a7bf52649ba20d3248a2",
+  "ledger_id": "ledger-d40345d23320defe3110316b",
+  "version": 1
+ },
+ "moves": [
+  {
+   "clause_id": "FORECAST-1",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m1",
+   "reading": {
+    "assertions": [
+     "Training is restricted to observation records whose timestamps precede the start of the evaluation window."
+    ],
+    "ledger_term": "Observation",
+    "phrase": ":Observation:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 71,
+     "start": 18
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 260,
+    "start": 152
+   }
+  },
+  {
+   "clause_id": "FORECAST-2",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m2",
+   "reading": {
+    "assertions": [
+     "The pipeline must emit one prediction for the declared future horizon."
+    ],
+    "ledger_term": "Forecast",
+    "phrase": ":Forecast:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 131,
+     "start": 72
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 343,
+    "start": 261
+   }
+  },
+  {
+   "clause_id": "FORECAST-2",
+   "depends_on": [
+    "m2"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m3",
+   "reading": {
+    "alternatives": [
+     "In a shared pipeline configuration.",
+     "In the input to each pipeline run."
+    ],
+    "question": "Where is the forecast horizon declared?"
+   },
+   "settlement": {
+    "hole_kind": "horizon_declaration_source"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 343,
+    "start": 261
+   }
+  },
+  {
+   "clause_id": "FORECAST-3",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "term_grounding",
+   "move_id": "m4",
+   "reading": {
+    "assertions": [
+     "Every forecast must be compared with a named baseline."
+    ],
+    "ledger_term": "Forecast",
+    "phrase": ":Forecast:"
+   },
+   "settlement": {
+    "citation_span": {
+     "end": 131,
+     "start": 72
+    }
+   },
+   "sink": "source_evidence",
+   "span": {
+    "end": 429,
+    "start": 344
+   }
+  },
+  {
+   "clause_id": "FORECAST-3",
+   "depends_on": [
+    "m4"
+   ],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m5",
+   "reading": {
+    "alternatives": [
+     "Use one named baseline for the entire evaluation.",
+     "Select a named baseline separately for each forecast."
+    ],
+    "question": "How is the named baseline selected for each forecast?"
+   },
+   "settlement": {
+    "hole_kind": "baseline_selection"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 429,
+    "start": 344
+   }
+  },
+  {
+   "clause_id": "FORECAST-4",
+   "depends_on": [],
+   "families": [
+    "openai"
+   ],
+   "move_class": "hole_declaration",
+   "move_id": "m6",
+   "reading": {
+    "alternatives": [
+     "Include the timestamps directly in each result entry.",
+     "Link each result entry to a reported split record containing its timestamps."
+    ],
+    "assertions": [
+     "The report must identify the split timestamps actually used for each result."
+    ],
+    "question": "How must the reported split timestamps be associated with each result?"
+   },
+   "settlement": {
+    "hole_kind": "split_timestamp_report_format"
+   },
+   "sink": "hole",
+   "span": {
+    "end": 518,
+    "start": 430
+   }
+  }
+ ],
+ "producer": {
+  "role": "interpreter",
+  "version": "h2.2/openai/gpt-6.2-sol"
+ },
+ "schema": "plain2metta-interpretation-trace/v2",
+ "source": {
+  "byte_length": 519,
+  "content_hash": "sha256:faa9d06ec2b218cabd133514ffe2a0321c2bd4b0a5bd248b5bd785ea75e39eb0",
+  "path": "examples/evaluation/03_forecast.plain"
+ },
+ "trace_id": "trace-bc088d5ec1aa026c45b20bde"
+}

@@ -1,0 +1,42 @@
+{
+ "body": {
+  "choices": [
+   {
+    "finish_reason": "stop",
+    "index": 0,
+    "message": {
+     "annotations": [],
+     "content": "{\n  \"schema\": \"plain2metta-interpreter-reply/v1\",\n  \"source_sha256\": \"sha256:c2b7e60cb1e902a02c54156435335a50db69696798c2fc1e59cae0e0bdfd627d\",\n  \"groundings\": [\n    {\n      \"term\": \"Task\",\n      \"grounding\": \"A named unit of work owned by a User.\",\n      \"family\": \"openai\",\n      \"source_span\": {\"start\": 18, \"end\": 69},\n      \"quote\": \"- :Task: is a named unit of work owned by a :User:.\"\n    }\n  ],\n  \"moves\": [\n    {\n      \"move_id\": \"m1\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\"ledger_term\": \"Task\", \"phrase\": \":Task:\"},\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m2\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-2\",\n      \"span\": {\"start\": 156, \"end\": 219},\n      \"quote\": \"- [id:TASK-2] The service shall reject a :Task: without a name.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"ledger_term\": \"Task\",\n        \"phrase\": \":Task:\",\n        \"assertions\": [\"This clause applies the rejection rule to a candidate Task that lacks the name required by the definition.\"]\n      },\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m3\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-1\",\n      \"span\": {\"start\": 90, \"end\": 155},\n      \"quote\": \"- [id:TASK-1] A :User: shall add a valid :Task: to the task list.\",\n      \"depends_on\": [\"m1\", \"m2\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Are the name and User ownership conditions sufficient for a Task to be valid for addition to the list?\",\n        \"alternatives\": [\n          \"The name and User ownership conditions are sufficient.\",\n          \"Validity also requires conditions not stated in the document.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"task_validity_criteria\"}\n    },\n    {\n      \"move_id\": \"m4\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-2\",\n      \"span\": {\"start\": 156, \"end\": 219},\n      \"quote\": \"- [id:TASK-2] The service shall reject a :Task: without a name.\",\n      \"depends_on\": [\"m2\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Does an explicitly supplied empty or whitespace-only name count as no name?\",\n        \"alternatives\": [\n          \"Neither an empty string nor a whitespace-only string counts as a name.\",\n          \"An empty string does not count as a name, but a nonempty whitespace-only string does.\",\n          \"Both count as supplied names for this rejection rule.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"missing_name_criteria\"}\n    },\n    {\n      \"move_id\": \"m5\",\n      \"move_class\": \"term_grounding\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [],\n      \"families\": [\"openai\"],\n      \"reading\": {\"ledger_term\": \"Task\", \"phrase\": \":Task:\"},\n      \"sink\": \"source_evidence\",\n      \"settlement\": {\"citation_span\": {\"start\": 18, \"end\": 69}}\n    },\n    {\n      \"move_id\": \"m6\",\n      \"move_class\": \"hole_declaration\",\n      \"clause_id\": \"TASK-3\",\n      \"span\": {\"start\": 220, \"end\": 294},\n      \"quote\": \"- [id:TASK-3] The service shall preserve the owner of every stored :Task:.\",\n      \"depends_on\": [\"m5\"],\n      \"families\": [\"openai\"],\n      \"reading\": {\n        \"question\": \"Must the owner at initial storage remain unchanged for the entire storage lifetime, or can an explicit transfer establish a new owner to preserve?\",\n        \"alternatives\": [\n          \"Preserve the initial owner for as long as the Task is stored.\",\n          \"Preserve the current owner unless an explicit ownership transfer establishes a new one.\"\n        ]\n      },\n      \"sink\": \"hole\",\n      \"settlement\": {\"hole_kind\": \"ownership_preservation_baseline\"}\n    }\n  ]\n}",
+     "refusal": null,
+     "role": "assistant"
+    }
+   }
+  ],
+  "created": 1798541944,
+  "id": "chatcmpl-F0PCyA4e8IuLr8JA6PzZxpDLwxlfy",
+  "model": "gpt-6.2-sol",
+  "object": "chat.completion",
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+   "completion_tokens": 1347,
+   "completion_tokens_details": {
+    "accepted_prediction_tokens": 0,
+    "audio_tokens": 0,
+    "reasoning_tokens": 160,
+    "rejected_prediction_tokens": 0
+   },
+   "prompt_tokens": 874,
+   "prompt_tokens_details": {
+    "audio_tokens": 0,
+    "cache_write_tokens": 0,
+    "cached_tokens": 0
+   },
+   "total_tokens": 2221
+  }
+ },
+ "call_id": "c008",
+ "kind": "live",
+ "slot": "02_task_list-r3/a1",
+ "status": 200
+}

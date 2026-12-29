@@ -1,0 +1,9 @@
+{
+ "body": {
+  "error_type": "invalid_request_error"
+ },
+ "call_id": "c001",
+ "kind": "live",
+ "slot": "01_greeting-r1/a1",
+ "status": 400
+}
