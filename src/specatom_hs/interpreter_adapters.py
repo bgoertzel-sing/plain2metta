@@ -200,7 +200,7 @@ class OpenAIChatAdapter(_Adapter):
     family = "openai"
     name = "openai-chat-completions"
     api = "openai.chat_completions"
-    # docs: https://platform.openai.com/docs/api-reference/chat/create, choices[].finish_reason and
+    # docs: https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create, choices[].finish_reason and
     # choices[].message.refusal (read 2026-12-29)
     NORMAL_STOPS = ("stop",)
     TRUNCATED_STOPS = ("length",)

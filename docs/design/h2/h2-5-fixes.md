@@ -66,7 +66,9 @@ escape and a cut inside `true`/`false`/`null`; numbers cut after `-`, `.` or `e`
 
 ## 3. Stop reasons (open question H3)
 
-What the providers document (fetched 2026-12-29):
+What the providers document (both pages read 2026-12-29: Anthropic
+https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons, OpenAI
+https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create):
 
 - Anthropic Messages, `stop_reason`: `end_turn` (completed naturally), `max_tokens`,
   `stop_sequence`, `tool_use`, `pause_turn` (server-tool loop limit, "send the assistant content
@@ -110,6 +112,11 @@ transport call only; an error in our own code is not hidden. Such an exception b
 refusal `transport_exception` (detail: the exception's type and text), and it is **not**
 retried: we cannot tell whether the provider received, ran and billed the request, so a retry
 could pay twice for one answer. `TransportFailure` and `OSError` keep their present handling.
+One limit, stated so nobody relies on more (added after review 1, §7): if our own code fails
+after a reply came back (a bug in an adapter's parsing or in the harness), the exception goes up
+to the caller and no run record is written, although the call may have been billed. That is a
+programming error, so it stops the run loudly instead of being turned into a refusal; the
+provider's own usage page is then the only record of the cost.
 
 Each attempt gets `billing`: `reported` (the provider reported token counts, which are in the
 totals), `not_billed` (a non-2xx status: the request was rejected) or `unknown` (an exception, a
@@ -171,5 +178,6 @@ committed (1eeacf2) is the design written before code. These parts were written 
   plans were also made in that commit, not before it.
 - After review 1 (this commit): in §2, broken JSON that starts with `{` stays `not_json` (F4). In
   §3, the OpenAI refusal text is kept as the reply and named in the detail. In §4, the coverage
-  field `share` is renamed `lines_touched_share`, and `clauses_untouched_share` is added. The
+  field `share` is renamed `lines_touched_share`, and `clauses_untouched_share` is added. In §3,
+  the two provider page addresses; in §4, the limit for a crash in our own code after a reply. The
   matching lines in `h2-2-harness.md` (§4 row 4, §7) change with them.
