@@ -100,7 +100,7 @@ class JoinCase(unittest.TestCase):
 
 
 class DuplicateAndHoleTests(JoinCase):
-    @unittest.expectedFailure  # finding F2
+    # finding F2, fixed in H2.5
     def test_j1_renaming_ids_does_not_change_agreement_of_duplicates(self):
         """JP6: the second trace is the first with ids renamed, so nothing differs."""
         self.join(side([ground(), hole("p", deps=["g1"]), hole("q")]),
@@ -261,7 +261,7 @@ class LevelTests(JoinCase):
                       side([ground(), hole("h", alternatives=("guests", "guests"))]))
         self.assertEqual(caught.exception.code, "bad_reading")
 
-    @unittest.expectedFailure  # finding F1
+    # finding F1, fixed in H2.5
     def test_j20_replaced_list_entry_is_structural(self):
         """JP3: 'a field or list entry only one side has' is structural."""
         self.join(side([ground(), hole("h", alternatives=("guests", "banned users"))]),

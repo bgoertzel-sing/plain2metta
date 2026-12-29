@@ -14,9 +14,10 @@ import time
 from typing import Any, Callable
 
 from . import interpretation_trace as it
-from .interpreter_adapters import ProviderReplyMalformed, SamplingSettings, TransportFailure
+from .interpreter_adapters import ProviderReplyMalformed, SamplingSettings, TransportException, TransportFailure
 from .interpreter_prompt import build_interpreter_prompt
 from .interpreter_reply import InterpreterRefusal, interpret_reply
+from .trace_coverage import coverage
 
 RUN_SCHEMA = "plain2metta-interpreter-run/v1"
 BACKOFF_S = (2, 8, 30)
@@ -79,11 +80,11 @@ def run_interpreter(*, source_bytes: bytes, source_path: str, adapter: Any, sett
             request = adapter.build_request(prompt, settings, timeout)
             entry: dict[str, Any] = {
                 "n": len(attempts) + 1, "request_hash": it.content_hash(_no_floats(dict(request.payload))),
-                "reply_hash": None, "stop_reason": None, "input_tokens": None, "output_tokens": None,
-                "elapsed_ms": None, "error": None}
+                "reply_hash": None, "status": None, "stop_reason": None, "input_tokens": None,
+                "output_tokens": None, "elapsed_ms": None, "error": None, "billing": "unknown"}
             attempts.append(entry)
             before = clock()
-            failure = completion = None
+            failure = completion = unexpected = None
             try:
                 completion = adapter.complete(prompt, settings, timeout)
             except TransportFailure as exc:
@@ -91,24 +92,33 @@ def run_interpreter(*, source_bytes: bytes, source_path: str, adapter: Any, sett
             except OSError as exc:
                 failure = TransportFailure(retryable=True, detail=type(exc).__name__)
             except ProviderReplyMalformed as exc:
-                entry["error"] = f"malformed: {exc}"
+                entry.update(error=f"malformed: {exc}", status=exc.status)
+            except TransportException as exc:
+                unexpected = exc
+                entry["error"] = f"exception: {exc.detail}"
             took = clock() - before
             entry["elapsed_ms"] = _ms(took)
             if failure is not None:
-                entry["error"] = failure.detail
+                entry.update(error=failure.detail, status=failure.status)
+                if failure.status is not None:  # the provider answered with a non-2xx status
+                    entry["billing"] = "not_billed"
             if completion is not None:
                 state["reply"] = completion.text
                 state["version"] = completion.model_version
                 entry.update(reply_hash="sha256:" + sha256(
                     completion.text.encode("utf-8", "surrogatepass")).hexdigest(),
-                    stop_reason=completion.stop_reason, input_tokens=completion.input_tokens,
-                    output_tokens=completion.output_tokens)
+                    status=completion.status, stop_reason=completion.stop_reason,
+                    input_tokens=completion.input_tokens, output_tokens=completion.output_tokens)
+                if completion.input_tokens is not None and completion.output_tokens is not None:
+                    entry["billing"] = "reported"
             if elapsed() > bounds.max_wall_s:
                 raise InterpreterRefusal("time_limit", f"run exceeded {bounds.max_wall_s} s")
             if took > bounds.max_call_s:
                 raise InterpreterRefusal("call_time_limit", f"call {entry['n']} exceeded {bounds.max_call_s} s")
             if completion is not None:
                 return completion
+            if unexpected is not None:  # never retried: the call may have been billed
+                raise InterpreterRefusal("transport_exception", f"{unexpected.detail}; the call may have been billed")
             if failure is None:
                 raise InterpreterRefusal("provider_reply_malformed", entry["error"])
             if not failure.retryable:
@@ -137,8 +147,11 @@ def run_interpreter(*, source_bytes: bytes, source_path: str, adapter: Any, sett
     try:
         completion = call_until_reply()
         check_tokens(completion)
-        ledger, trace = interpret_reply(completion.text, truncated=completion.truncated, prompt=prompt,
-                                        source=source_bytes, model=settings.model)
+        ledger, trace = interpret_reply(
+            completion.text, truncated=completion.truncated, prompt=prompt, source=source_bytes,
+            model=settings.model,
+            abnormal_stop=completion.stop_reason if completion.stop_class == "abnormal" else None,
+            abnormal_detail=completion.abnormal_detail)
     except InterpreterRefusal as exc:
         refusal = exc
 
@@ -146,16 +159,18 @@ def run_interpreter(*, source_bytes: bytes, source_path: str, adapter: Any, sett
         "schema": RUN_SCHEMA, "transport_kind": adapter.transport_kind, "family": adapter.family,
         "adapter": adapter.name, "model": settings.model, "model_version": state["version"],
         "sampling": {"temperature": settings.temperature, "max_output_tokens": settings.max_output_tokens},
-        "source": {"path": source_path, "content_hash": prompt.source_sha256, "byte_length": prompt.byte_length},
+        "source": {"path": source_path, "sha256": prompt.source_sha256, "byte_length": prompt.byte_length},
         "prompt_hash": prompt.prompt_hash, "bounds": asdict(bounds), "attempts": attempts,
         "totals": {"calls": len(attempts), "retries": max(0, len(attempts) - 1),
                    "input_tokens": sum(a["input_tokens"] or 0 for a in attempts),
                    "output_tokens": sum(a["output_tokens"] or 0 for a in attempts),
-                   "elapsed_ms": _ms(elapsed())},
+                   "elapsed_ms": _ms(elapsed()),
+                   "unknown_billing_calls": sum(a["billing"] == "unknown" for a in attempts)},
         "outcome": {"kind": "refusal" if refusal else "trace",
                     "trace_id": trace["trace_id"] if trace else None,
                     "ledger_id": ledger["ledger_id"] if ledger else None,
-                    "refusal": refusal.to_dict() if refusal else None},
+                    "refusal": refusal.to_dict() if refusal else None,
+                    "coverage": coverage(source_bytes, trace["moves"]) if trace else None},
     }
     record = _no_floats(record)
     record["run_id"] = run_id(record)

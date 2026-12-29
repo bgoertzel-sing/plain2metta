@@ -121,7 +121,7 @@ class HarnessCase(unittest.TestCase):
 
 
 class TextAroundReplyTests(HarnessCase):
-    @unittest.expectedFailure  # finding F4
+    # finding F4, fixed in H2.5
     def test_h1_prose_with_braces_before_the_reply(self):
         """HP1."""
         self.refused("Here is {the} trace: " + json.dumps(good()), "extra_text")
@@ -132,20 +132,20 @@ class TextAroundReplyTests(HarnessCase):
             with self.subTest(tail=tail[:20]):
                 self.refused(json.dumps(good()) + tail, "extra_text")
 
-    def test_h3_open_question_complete_reply_with_a_refusal_stop_reason(self):
-        """HP1. The note names only the token limit. This records present behaviour: a trace is returned
-        and the stop reason is visible in the run record."""
-        result = self.accepted(anthropic(json.dumps(good()), stop="refusal"))
+    def test_h3_complete_reply_with_a_refusal_stop_reason(self):
+        """HP1. Open question H3, decided in H2.5 (h2-5-fixes.md s3): only the normal end is read; a
+        complete-looking reply under `refusal` / `content_filter` is refused, the stop reason recorded."""
+        result = self.refused(anthropic(json.dumps(good()), stop="refusal"), "abnormal_stop")
         self.assertEqual(result.record["attempts"][0]["stop_reason"], "refusal")
-        result = self.accepted(openai(json.dumps(good("openai")), finish="content_filter"),
-                               adapter=ad.OpenAIChatAdapter)
+        result = self.refused(openai(json.dumps(good("openai")), finish="content_filter"), "abnormal_stop",
+                              adapter=ad.OpenAIChatAdapter)
         self.assertEqual(result.record["attempts"][0]["stop_reason"], "content_filter")
 
     def test_h13_token_limit_with_empty_text(self):
         """HP1."""
         self.refused(anthropic("", stop="max_tokens"), "truncated")
 
-    @unittest.expectedFailure  # finding F6
+    # finding F6, fixed in H2.5
     def test_x3a_every_cut_reply_is_called_truncated(self):
         """HP1: 'or the JSON ends early' (row 1), with a normal stop reason."""
         text = json.dumps(good())
@@ -274,12 +274,14 @@ class HostileSourceTests(HarnessCase):
             sink="source_evidence", settlement={"citation_span": span(INJECTION)})))
         self.assertEqual(result.trace["moves"][1]["sink"], "source_evidence")
 
-    def test_h10_open_question_reply_that_omits_most_of_the_document(self):
-        """HP7. The note asks for a complete reading and names no refusal. Present behaviour: a trace. The
-        record does not mention the gap; a join with a fuller trace does."""
+    def test_h10_reply_that_omits_most_of_the_document(self):
+        """HP7. Open question H10, decided in H2.5 (h2-5-fixes.md s4): still a trace, but the run record
+        names the untouched clauses and the share; a join with a fuller trace agrees."""
         partial = self.accepted(edited(lambda d: d["moves"].pop()))
         self.assertEqual(len(partial.trace["moves"]), 1)
-        self.assertNotIn("coverage", json.dumps(partial.record))
+        self.assertEqual(partial.record["outcome"]["coverage"], {
+            "clauses_total": 4, "clauses_untouched": ["C-2", "C-3", "C-4"], "clauses_untouched_share": "0.750",
+            "lines_total": 7, "lines_untouched": 6, "lines_touched_share": "0.143"})
         full = self.accepted(edited(lambda d: d["moves"].extend([noon_move(0), noon_move(1)])))
         join = tj.join_traces(SRC, (partial.trace, partial.ledger), (full.trace, full.ledger))
         name = "a" if join["sides"]["a"]["trace_id"] == partial.trace["trace_id"] else "b"
@@ -336,7 +338,7 @@ class OrderAndLabelTests(HarnessCase):
         """HP1."""
         self.refused(edited(lambda d: d["moves"][0].update(families=["Anthropic"])), "family_mismatch")
 
-    @unittest.expectedFailure  # finding F5
+    # finding F5, fixed in H2.5
     def test_h19b_own_family_listed_twice(self):
         """HP1: no other family is claimed, so row 12 does not apply; the validator rejects the repeat."""
         self.refused(edited(lambda d: d["moves"][0].update(families=["anthropic"] * 2)), "trace_invalid")
@@ -363,26 +365,28 @@ class RunRecordTests(HarnessCase):
             "schema", "run_id", "transport_kind", "family", "adapter", "model", "model_version", "sampling",
             "source", "prompt_hash", "bounds", "attempts", "totals", "outcome"})
 
-    @unittest.expectedFailure  # finding F3
+    # finding F3, fixed in H2.5
     def test_h23b_source_fields(self):
         """HP1."""
         record = self.accepted(json.dumps(good())).record
         self.assertEqual(set(record["source"]), {"path", "sha256", "byte_length"})
 
-    @unittest.expectedFailure  # finding F3
+    # finding F3, fixed in H2.5
     def test_h23c_attempt_fields(self):
         """HP1."""
         record = self.accepted(json.dumps(good())).record
         self.assertEqual(set(record["attempts"][0]), {
             "n", "request_hash", "reply_hash", "status", "stop_reason", "input_tokens", "output_tokens",
-            "elapsed_ms", "error"})
+            "elapsed_ms", "error", "billing"})  # billing: added by H2.5 (h2-5-fixes.md s4), with the note
 
-    def test_h24_open_question_transport_raises_another_exception(self):
-        """HP4. The note covers timeouts and statuses only. Present behaviour: the exception leaves the
-        harness, so a call that may have been billed has no run record."""
-        with self.assertRaises(http.client.IncompleteRead):
-            self.run_one(http.client.IncompleteRead(b""))
+    def test_h24_transport_raises_another_exception(self):
+        """HP4. Open question H24, decided in H2.5 (h2-5-fixes.md s4): a named refusal with a record, one
+        call, no retry, and the attempt marked as possibly billed."""
+        result = self.refused(http.client.IncompleteRead(b""), "transport_exception")
         self.assertEqual(len(self.transport.requests), 1)
+        self.assertIn("IncompleteRead", result.refusal.detail)
+        self.assertEqual(result.record["attempts"][0]["billing"], "unknown")
+        self.assertEqual(result.record["totals"]["unknown_billing_calls"], 1)
 
 
 if __name__ == "__main__":

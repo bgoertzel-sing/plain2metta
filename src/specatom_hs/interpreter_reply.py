@@ -8,6 +8,7 @@ have been checked, because the frozen trace schema has no place for them.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Mapping
 
 from . import interpretation_trace as it
@@ -17,13 +18,13 @@ PRODUCER_ROLE = "interpreter"
 PRODUCER_VERSION = "h2.2"
 
 REPLY_REFUSALS = (
-    "empty_reply", "truncated", "not_json", "extra_text", "bad_envelope", "wrong_document_hash",
+    "empty_reply", "truncated", "abnormal_stop", "not_json", "extra_text", "bad_envelope", "wrong_document_hash",
     "unknown_move_class", "span_outside_document", "quote_not_in_source", "span_quote_mismatch",
     "missing_family", "family_mismatch", "sink_unavailable", "cyclic_dependency", "trace_invalid",
 )
 BOUND_REFUSALS = (
     "prompt_too_large", "time_limit", "call_time_limit", "token_limit", "usage_unreported",
-    "call_limit", "retry_limit", "transport_error", "provider_reply_malformed",
+    "call_limit", "retry_limit", "transport_error", "transport_exception", "provider_reply_malformed",
 )
 REFUSAL_KINDS = REPLY_REFUSALS + BOUND_REFUSALS
 
@@ -62,27 +63,140 @@ def _no_constant(name: str) -> None:
 _DECODER = json.JSONDecoder(object_pairs_hook=_no_dupes, parse_constant=_no_constant)
 
 
-def decode_reply(text: str, *, truncated: bool) -> Any:
-    """Steps 1-4 (+ duplicate keys / NaN as bad_envelope): the text must be exactly one JSON value."""
+_WS = " \t\n\r"
+_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
+_HEX = set("0123456789abcdefABCDEF")
+
+
+def is_json_prefix(text: str, start: int = 0) -> bool:
+    """True when text[start:], trailing white space aside, is a proper prefix of some JSON text.
+
+    Row 1 "the JSON ends early", made exact (H2.5 F6): strings and escapes, literals, numbers and
+    nesting are followed to the end of the text. Anything the strict decoder would reject is False.
+    """
+    s, i = text.rstrip(_WS), start
+    n = len(s)
+    stack: list[str] = []
+    expect = "value"  # value | value_or_close | key | key_or_close | colon | comma_or_close | done
+
+    def after_value() -> str:
+        return "comma_or_close" if stack else "done"
+
+    while True:
+        while i < n and s[i] in _WS:
+            i += 1
+        if i == n:
+            return expect != "done"
+        c = s[i]
+        if expect == "done":
+            return False
+        if expect == "colon":
+            if c != ":":
+                return False
+            i, expect = i + 1, "value"
+            continue
+        if expect == "comma_or_close":
+            if c == ",":
+                i, expect = i + 1, ("key" if stack[-1] == "{" else "value")
+            elif c == ("}" if stack[-1] == "{" else "]"):
+                stack.pop()
+                i, expect = i + 1, after_value()
+            else:
+                return False
+            continue
+        if expect in ("value_or_close", "key_or_close") and c == ("]" if expect == "value_or_close" else "}"):
+            stack.pop()
+            i, expect = i + 1, after_value()
+            continue
+        if expect in ("key", "key_or_close") and c != '"':
+            return False
+        if c == '"':
+            i += 1
+            while True:
+                if i == n:
+                    return True
+                c = s[i]
+                if c == '"':
+                    i += 1
+                    break
+                if c == "\\":
+                    if i + 1 == n:
+                        return True
+                    e = s[i + 1]
+                    if e == "u":
+                        digits = s[i + 2:i + 6]
+                        if not set(digits) <= _HEX:
+                            return False
+                        if len(digits) < 4:
+                            return True
+                        i += 6
+                    elif e in '"\\/bfnrt':
+                        i += 2
+                    else:
+                        return False
+                elif ord(c) < 0x20:
+                    return False
+                else:
+                    i += 1
+            expect = "colon" if expect in ("key", "key_or_close") else after_value()
+        elif c in "{[":
+            stack.append(c)
+            i, expect = i + 1, ("key_or_close" if c == "{" else "value_or_close")
+        elif c == "-" or c.isdigit():
+            j = i
+            while j < n and s[j] in "+-.eE0123456789":
+                j += 1
+            token = s[i:j]
+            if j == n:
+                return bool(_NUMBER.fullmatch(token) or _NUMBER.fullmatch(token + "0"))
+            if not _NUMBER.fullmatch(token):
+                return False
+            i, expect = j, after_value()
+        else:
+            for word in ("true", "false", "null"):
+                if s.startswith(word, i):
+                    i, expect = i + len(word), after_value()
+                    break
+                if word.startswith(s[i:]):
+                    return True
+            else:
+                return False
+
+
+def decode_reply(text: str, *, truncated: bool, abnormal_stop: str | None = None,
+                 abnormal_detail: str | None = None) -> Any:
+    """Steps 1-4 (+ duplicate keys / NaN as bad_envelope): the text must be exactly one JSON value.
+
+    abnormal_stop: the provider's stop reason when it is neither the normal end nor a truncation
+    (h2-5-fixes.md s3); such a reply is refused before it is read. abnormal_detail, when given,
+    replaces the default detail (the stop reason alone may be normal, e.g. OpenAI message.refusal).
+    """
     if truncated:  # first: a reply that is empty because thinking used the whole limit is truncated
         _refuse("truncated", "provider stopped at the output token limit")
+    if abnormal_stop is not None:
+        _refuse("abnormal_stop", abnormal_detail
+                or f"provider stop reason {abnormal_stop!r} is not the normal end of a reply")
     if not isinstance(text, str) or not text.strip():
         _refuse("empty_reply", "reply text is empty")
     lead = len(text) - len(text.lstrip())
     try:
         value, end = _DECODER.raw_decode(text, lead)
     except json.JSONDecodeError as exc:
-        body = text.rstrip()
-        if text[lead] in "{[" and (exc.msg.startswith("Unterminated string") or exc.pos >= len(body)):
+        if text[lead] in "{[" and is_json_prefix(text, lead):
             _refuse("truncated", f"JSON ends early ({exc.msg} at {exc.pos})")
-        first = text.find("{")
-        if first > lead:
+        # F4: try each later brace, not only the first. When the reply itself starts with "{", a later
+        # object counts only if nothing but whitespace follows it: otherwise it is an inner object of
+        # broken JSON, which stays not_json (review 1 note on F4)
+        braced = text[lead] == "{"
+        first = text.find("{", lead + 1)
+        while first != -1:
             try:
-                _DECODER.raw_decode(text, first)
+                _, stop = _DECODER.raw_decode(text, first)
             except (ValueError, RecursionError):
-                pass
-            else:
+                stop = None
+            if stop is not None and not (braced and text[stop:].strip()):
                 _refuse("extra_text", f"{first - lead} characters of text precede the JSON object")
+            first = text.find("{", first + 1)
         _refuse("not_json", f"{exc.msg} at {exc.pos}")
     except ValueError as exc:
         _refuse("bad_envelope", str(exc))
@@ -125,7 +239,9 @@ def _families(item: Mapping[str, Any], key: str, label: str, family: str) -> Non
         return
     if not isinstance(value, list) or not value or any(isinstance(f, str) and not f.strip() for f in value):
         _refuse("missing_family", f"{label} has no family attribution")
-    if value != [family]:
+    if not all(isinstance(f, str) for f in value):
+        _refuse("bad_envelope", f"{label}.{key} entries must be text")
+    if any(f != family for f in value):  # F5: a repeat of the run's own family is left to the validator
         _refuse("family_mismatch", f"{label} claims families {value!r}, run family is {family!r}")
 
 
@@ -188,7 +304,8 @@ def build_from_reply(value: Mapping[str, Any], prompt: InterpreterPrompt, source
 
 
 def interpret_reply(text: str, *, truncated: bool, prompt: InterpreterPrompt, source: bytes,
-                    model: str) -> tuple[dict[str, Any], dict[str, Any]]:
-    value = decode_reply(text, truncated=truncated)
+                    model: str, abnormal_stop: str | None = None,
+                    abnormal_detail: str | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    value = decode_reply(text, truncated=truncated, abnormal_stop=abnormal_stop, abnormal_detail=abnormal_detail)
     check_reply(value, prompt, source)
     return build_from_reply(value, prompt, source, model)
