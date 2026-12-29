@@ -131,7 +131,7 @@ takes over the question it was meant to ask.
 
 Written after the tests ran. Tests: `tests/test_h2_4_join_adversarial.py`,
 `tests/test_h2_4_harness_adversarial.py`. No case turned a bad reply into a trace against the
-note, and none counted a disagreement as agreement. Five findings, most serious first:
+note, and none counted a disagreement as agreement. Six findings, most serious first:
 
 | finding | case | severity | input | expected | actual | fix before H2.3? |
 |---|---|---|---|---|---|---|
@@ -139,6 +139,7 @@ note, and none counted a disagreement as agreement. Five findings, most serious 
 | F2 | J1 | medium | two content-identical moves with different dependencies; the other trace differs only in move ids | all agreed | two pairs `divergent` (`depends_on`, structural) | no: it needs two identical moves in one trace, and it overstates disagreement, never hides it |
 | F3 | H23 | low | any run | the fields of H§7 | `source.content_hash` instead of `source.sha256`; attempts have no `status` | no: nothing is wrong or lost, but it is cheapest to settle before real records exist |
 | F4 | H1 | low | `Here is {the} trace: {...}` | `extra_text` | `not_json` | no: still refused |
+| F6 | X3 | low | a reply cut inside a `\uXXXX` escape, with a normal stop reason | `truncated` | `not_json` (20 of 1,110 cut points in the test reply) | no: still refused, and a token-limit stop reason is caught earlier |
 | F5 | H19 | low | `families: ["anthropic", "anthropic"]` | `trace_invalid` | `family_mismatch` | no: still refused |
 
 Suggested fixes:
@@ -152,6 +153,7 @@ Suggested fixes:
 - **F3**: change the note or the record so that they agree.
 - **F4**: try each `{` in turn, not only the first.
 - **F5**: report `family_mismatch` only when another family is named, or widen row 12.
+- **F6**: also treat an incomplete `\uXXXX` escape at the end of the text as an early end.
 
 Open questions, where the note is silent. The tests record present behaviour:
 
@@ -164,5 +166,19 @@ Open questions, where the note is silent. The tests record present behaviour:
 | H22 | which refusal does a non-UTF-8 source get? | `ValueError` before any call, no record | no: nothing is spent |
 | J9 | is `wording_only` the right name for "yes" against "no"? | `divergent`, `wording_only` | no, if reports never call these pairs harmless |
 | J14 | should agreement that rests on a disputed move be marked? | `agreed`, no marker | no: the disputed move is itself reported |
+| X2 | is `wording_only` the right name for two unrelated predicates paired by elimination? | `divergent`, `wording_only` | no, on the same condition as J9 |
+| X6 | is white space around the object allowed? H§3 says nothing before or after it, row 4 says "other text" | accepted | no: no field changes |
 
 All other cases hold.
+
+## 9. Cases added after the first test run
+
+These four were added after the tests of sections 3, 5 and 7 had been written and run, so they do
+not have the plan-first order of the others. Their expected results come from the notes.
+
+| case | promise | input | expected from the note |
+|---|---|---|---|
+| X2 | JP3, JP9 | the only `world_assumption` in a clause names an unrelated predicate on the other side | `divergent`, level `text`, `wording_only`, not in `agreed_moves`. **Q** on the name |
+| X3 | HP1 | every proper prefix of a good reply, with a normal stop reason | `truncated` for each (row 1: the JSON ends early); never a trace |
+| X4 | HP4 | a reading field nested 50 to 5,000 levels deep | a named refusal at every depth, no exception |
+| X6 | HP1 | a good reply with white space around it | **Q**: the note says two things |

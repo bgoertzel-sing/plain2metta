@@ -226,6 +226,17 @@ class LevelTests(JoinCase):
         self.assertEqual(self.doc["summary"]["agreed_moves"], 2)
         self.assertEqual(self.doc["summary"]["divergent_wording_only_pairs"], 1)
 
+    def test_x2_open_question_unrelated_predicates_are_called_wording_only(self):
+        """JP3, JP9. Paired by elimination. The note's rule gives this result; whether the name suits two
+        unrelated subjects is the open question."""
+        def world(predicate):
+            return mv("w", "world_assumption", "R-4", R4, {"predicate": predicate, "world": "closed"})
+        self.join(side([ground(), world("known user")]), side([ground(), world("printer is on")]))
+        self.assertEqual(self.pair("w")["basis"], "only_one_of_class")
+        self.assertEqual(self.levels("w"), {"reading.predicate": "text"})
+        self.assertTrue(self.pair("w")["wording_only"])
+        self.assertEqual(self.doc["summary"]["agreed_moves"], 2)
+
     def test_j10_case_that_carries_meaning_is_surface_but_never_agreement(self):
         """JP3, JP9."""
         self.join(side([ground(), scope("s", chosen="at most 10 mW")]),

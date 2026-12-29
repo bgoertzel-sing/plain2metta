@@ -145,6 +145,37 @@ class TextAroundReplyTests(HarnessCase):
         """HP1."""
         self.refused(anthropic("", stop="max_tokens"), "truncated")
 
+    @unittest.expectedFailure  # finding F6
+    def test_x3a_every_cut_reply_is_called_truncated(self):
+        """HP1: 'or the JSON ends early' (row 1), with a normal stop reason."""
+        text = json.dumps(good())
+        kinds = {self.run_one(text[:n]).refusal.kind for n in range(1, len(text))}
+        self.assertEqual(kinds, {"truncated"})
+
+    def test_x3b_no_cut_reply_becomes_a_trace(self):
+        """HP1."""
+        text = json.dumps(good())
+        for n in range(1, len(text)):
+            result = self.run_one(text[:n])
+            self.assertIsNotNone(result.refusal, n)
+            self.assertIsNone(result.trace, n)
+
+    def test_x4_deep_nesting_is_a_named_refusal_at_every_depth(self):
+        """HP4."""
+        text = json.dumps(good())
+        old = '"alternatives": ["absent only"]'
+        self.assertIn(old, text)
+        for depth in (50, 200, 400, 600, 800, 900, 950, 1000, 1500, 5000):
+            with self.subTest(depth=depth):
+                result = self.run_one(text.replace(old, '"alternatives": ' + "[" * depth + "]" * depth))
+                self.assertIsNone(result.trace)
+                self.assertIn(result.refusal.kind, ir.REFUSAL_KINDS)
+
+    def test_x6_open_question_white_space_around_the_reply(self):
+        """HP1. Section 3 of the note says nothing before or after the object; row 4 of section 4 speaks of
+        'other text'. Present behaviour: ordinary white space is accepted."""
+        self.accepted("\n  " + json.dumps(good()) + "\n\n")
+
     def test_h18_remark_in_a_second_text_block(self):
         """HP2."""
         self.refused(anthropic(json.dumps(good()), "I was unsure about C-2."), "extra_text")
