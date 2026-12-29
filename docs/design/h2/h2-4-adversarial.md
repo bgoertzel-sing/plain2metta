@@ -108,3 +108,21 @@ results section. This table is not silently edited.
 
 A finding must be fixed before H2.3 if a real model reply could plausibly trigger it and the run's
 result would then be wrong or lost.
+
+## 7. Addendum, committed before any test
+
+Written after `trace_join.py` and the `interpreter_*.py` files were read, so these cases are less
+independent than those in sections 3 and 5. The expected results still come from the notes. No
+row above was changed.
+
+**Correction to J12.** The planned input cannot exist: H1 requires the entries of a text list to be
+distinct, so such a trace is refused with `bad_reading` before the join (J§1). J12 tests that. J20
+takes over the question it was meant to ask.
+
+| case | promise | input | expected from the note |
+|---|---|---|---|
+| J20 | JP3 | `alternatives` of equal length in which one entry is replaced by an unrelated one | each side has an entry the other lacks: structural, not `wording_only` (J§3) |
+| J21 | JP1, JP5 | one span over two marked lines; the sides label it with different markers | the clause is the label (J§2), so nothing is paired: both unaligned, `no_counterpart` |
+| H22 | HP4 | a source that is not valid UTF-8 | no call is made (H§2). **Q**: the note names no refusal kind and no run record for it |
+| H23 | HP1 | the run record of a good run | exactly the fields listed in H§7, at the top level, in `source` and in each attempt |
+| H24 | HP4 | a transport that raises an exception that is neither `TransportFailure` nor an `OSError` (Python's `http.client.IncompleteRead` is one) | **Q**: H§5 covers timeouts and statuses only |
