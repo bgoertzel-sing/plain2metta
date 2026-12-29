@@ -64,7 +64,7 @@ every difference is listed with field, both values and level:
 |---|---|
 | `structural` | move class, span, sink, `depends_on`, `ledger_term`, `phrase`, `world`, `citation_span`, `hole_kind`; a field or list entry only one side has; the grounded term's ledger entry missing or citing another span |
 | `text` | other reading text, settlement question and answer, the grounded term's definition text |
-| `surface` | such text differing only in case or whitespace, or a list only in order |
+| `surface` | such text differing only in case or whitespace, or a list (including `depends_on`) only in order |
 | `record` | `answered_at`, `skeptic_budget` |
 
 A program cannot tell rewording from a changed meaning. A pair whose differences are all
@@ -114,9 +114,14 @@ Family is shown but is not a difference.
 ## 6. H1 leftover: changed definitions
 
 H1.2 records that a changed definition does not reach moves other than `term_grounding`, such as
-FORECAST-1, which uses `:Observation:`. Planned fix: read the use of a term from the
-`:Term:` markers in the move's own source span, then follow `depends_on`. This needs
-no new field. Limit: a clause that relies on a term without writing `:Term:` is not reached.
+FORECAST-1, which uses `:Observation:`. `interpretation_trace.moves_using_terms(trace,
+source_bytes, terms)` now returns every move that a change to those terms reaches: moves whose
+span contains `:Term:`, moves that ground the term, and everything that depends on them. It needs
+no new field.
+
+- Limit: a clause that relies on a term without writing `:Term:` is not reached.
+- H1 has no step that handles a changed definition (`interpretation_policy.intake` handles
+  answers only), so nothing calls this function yet. Whoever builds that step should call it.
 
 ## 7. Schema changes
 
