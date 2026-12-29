@@ -31,8 +31,8 @@ retried, so it costs one call.
 
 ## 3. Price
 
-US dollars, standard tier, no caching or batch discount. Prices were read from the pages on
-2026-12-29; totals are computed from table 2, so they rest on its assumptions.
+US dollars, standard tier, no caching or batch discount. Prices per 1M tokens are measured: read
+from the pages on 2026-12-29. Totals are computed from table 2, so they rest on its assumptions.
 
 | family | model | input per 1M | output per 1M | H2.3 expected total | H2.3 upper limit | page |
 |---|---|---|---|---|---|---|
