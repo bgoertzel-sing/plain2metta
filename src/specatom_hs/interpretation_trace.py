@@ -414,3 +414,22 @@ def validate_fixture_case(case: Mapping[str, Any], root: Path) -> None:
         validate_ledger(case["document"], source_bytes=source)
     else:
         validate_trace(case["document"], source_bytes=source, ledger=case.get("ledger"))
+
+
+def moves_using_terms(trace: Mapping[str, Any], source_bytes: bytes, terms: set[str]) -> list[str]:
+    """Moves reached by a change to these terms' definitions (H2.1), sorted by move id.
+
+    A move uses a term when its span contains the `:Term:` marker or it grounds that term;
+    everything that depends on such a move, directly or not, is reached too.
+    """
+    markers = [f":{term}:".encode("utf-8") for term in terms]
+    reached = set()
+    for move in trace["moves"]:
+        text = source_bytes[move["span"]["start"]:move["span"]["end"]]
+        if any(m in text for m in markers) or move["reading"].get("ledger_term") in terms:
+            reached.add(move["move_id"])
+    while True:
+        more = {m["move_id"] for m in trace["moves"] if reached & set(m["depends_on"])} - reached
+        if not more:
+            return sorted(reached)
+        reached |= more
