@@ -157,14 +157,14 @@ class GoodReplyTests(unittest.TestCase):
         self.assertEqual(rec["transport_kind"], "synthetic")
         self.assertEqual((rec["family"], rec["model"], rec["model_version"]),
                          ("anthropic", "claude-test-1", "claude-test-1-20261201"))
-        self.assertEqual(rec["sampling"], {"temperature": 0.0, "max_output_tokens": 4000})
+        self.assertEqual(rec["sampling"], {"temperature": "0.0", "max_output_tokens": 4000})
         self.assertEqual(rec["prompt_hash"], ip.build_interpreter_prompt(SRC, PATH, FAMILY).prompt_hash)
         self.assertEqual(rec["attempts"][0]["reply_hash"], "sha256:" + sha256(text.encode()).hexdigest())
         self.assertEqual((rec["totals"]["input_tokens"], rec["totals"]["output_tokens"]), (1234, 567))
         self.assertEqual(rec["totals"]["elapsed_ms"], 2500)
         self.assertEqual(rec["outcome"], {"kind": "trace", "trace_id": result.trace["trace_id"],
                                           "ledger_id": result.ledger["ledger_id"], "refusal": None})
-        self.assertEqual(rec["run_id"], it._derived_id(rec, "run_id", "run"))
+        self.assertEqual(rec["run_id"], hz.run_id(rec))
         json.dumps(rec, allow_nan=False)
 
 
@@ -244,11 +244,32 @@ class BadReplyTests(unittest.TestCase):
         result, _, _ = run([anthropic_body(BAD["trace_invalid"][0][1])])
         self.assertIn("bad_reading", result.refusal.detail)
 
+    def test_hostile_values_are_refused_not_crashed(self):
+        texts = ["[" * 100_000, "null", "7", '"x"', "\ufeff" + text_of(good_reply())]
+        paths = [("schema",), ("source_sha256",), ("groundings",), ("moves",), ("groundings", 0)]
+        paths += [("groundings", 0, k) for k in good_reply()["groundings"][0]]
+        paths += [("moves", 0)] + [("moves", i, k) for i in (0, 1) for k in good_reply()["moves"][0]]
+        for path in paths:
+            for value in (None, True, -1, 1.5, "", "\ud800", [], [[]], {}, [{}], {"start": 0}):
+                doc = good_reply()
+                node = doc
+                for key in path[:-1]:
+                    node = node[key]
+                if (path[-1], value) == ("depends_on", []):
+                    continue  # still a valid reply
+                node[path[-1]] = value
+                texts.append(text_of(doc))
+        for text in texts:
+            with self.subTest(text=text[:80]):
+                result, _, _ = run([anthropic_body(text)])
+                self.assertIsNotNone(result.refusal)
+                self.assertIsNone(result.trace)
+
     def test_parser_never_repairs_input(self):
         doc = good_reply()
         doc["moves"][0]["quote"] = "  " + doc["moves"][0]["quote"]  # whitespace-padded quote is not trimmed
         result, _, _ = run([anthropic_body(text_of(doc))])
-        self.assertEqual(result.refusal.kind, "span_quote_mismatch")
+        self.assertEqual(result.refusal.kind, "quote_not_in_source")
 
 
 class BoundsTests(unittest.TestCase):
@@ -336,6 +357,27 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(req.payload["max_completion_tokens"], 4000)
         self.assertEqual((a.family, o.family), ("anthropic", "openai"))
 
+    def test_unset_temperature_is_not_sent_and_is_recorded_as_null(self):
+        settings = ad.SamplingSettings(model="claude-test-1", max_output_tokens=4000)
+        result, transport, _ = run([anthropic_body(text_of(good_reply()))], settings=settings)
+        self.assertNotIn("temperature", transport.requests[0].payload)
+        self.assertIsNone(result.record["sampling"]["temperature"])
+        _, transport, _ = run([anthropic_body(text_of(good_reply()))])
+        self.assertEqual(transport.requests[0].payload["temperature"], 0.0)
+
+    def test_thinking_blocks_are_not_part_of_the_reply(self):
+        body = anthropic_body(text_of(good_reply()))
+        body.body["content"].insert(0, {"type": "thinking", "thinking": "hmm {", "signature": "s"})
+        result, _, _ = run([body])
+        self.assertIsNone(result.refusal)
+        only = anthropic_body("x", stop="max_tokens")
+        only.body["content"] = [{"type": "thinking", "thinking": "hmm", "signature": "s"}]
+        result, _, _ = run([only])
+        self.assertEqual(result.refusal.kind, "truncated")
+        body.body["content"].append({"type": "tool_use", "name": "t"})
+        result, _, _ = run([body])
+        self.assertEqual(result.refusal.kind, "provider_reply_malformed")
+
     def test_adapter_refuses_a_prompt_built_for_another_family(self):
         prompt = ip.build_interpreter_prompt(SRC, PATH, "openai")
         with self.assertRaises(ValueError):
@@ -394,7 +436,8 @@ class IsolationAndSafetyTests(unittest.TestCase):
             self.assertNotIn(word, system)
         for stem in ("01_greeting", "02_task_list", "03_forecast"):
             source = (EXAMPLES / f"{stem}.plain").read_bytes()
-            prompt = ip.build_interpreter_prompt(source, f"doc/{stem}.plain", FAMILY)
+            path = f"examples/evaluation/{stem}.plain"
+            prompt = ip.build_interpreter_prompt(source, path, FAMILY)
             whole = "\n".join(m.content for m in prompt.messages)
             self.assertEqual(prompt.messages[0].content, ip.SYSTEM_PROMPT)
             user = json.loads(prompt.messages[1].content)
@@ -414,13 +457,16 @@ class IsolationAndSafetyTests(unittest.TestCase):
                     leaked.append(s)
             self.assertEqual(leaked, [], stem)
             self.assertNotIn("legacy", whole.lower())
+            self.assertNotIn("examples/", whole)  # the path would name the document's role
+            self.assertNotIn(stem, whole)
 
-    def test_prompt_is_a_function_of_source_path_and_family_only(self):
+    def test_prompt_is_a_function_of_source_and_family_only(self):
         a = ip.build_interpreter_prompt(SRC, PATH, FAMILY)
         self.assertEqual(a, ip.build_interpreter_prompt(SRC, PATH, FAMILY))
+        self.assertEqual(a.prompt_hash, ip.build_interpreter_prompt(SRC, "other/path.plain", FAMILY).prompt_hash)
         self.assertNotEqual(a.prompt_hash, ip.build_interpreter_prompt(SRC + b"\n", PATH, FAMILY).prompt_hash)
         user = json.loads(a.messages[1].content)
-        self.assertEqual(set(user), {"schema", "source_path", "source_sha256", "byte_length", "family",
+        self.assertEqual(set(user), {"schema", "source_sha256", "byte_length", "family",
                                      "line_offsets", "source_text"})
         self.assertEqual(user["line_offsets"][:2], [0, SRC.index(b"\n") + 1])
         with self.assertRaises(ValueError):

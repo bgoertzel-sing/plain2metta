@@ -1,0 +1,181 @@
+"""Vendor adapters for the H2.2 interpreter harness (docs/design/h2/h2-2-harness.md s5).
+
+An adapter only turns the canonical prompt into one provider request dict and one provider
+response dict back into a Completion. All I/O goes through an injected Transport; adapters import
+no HTTP or socket module and never handle credentials (that is the transport's job, supplied by
+an operator for a real run). Every transport declares kind "synthetic" or "live".
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+from typing import Any, Mapping, Protocol
+
+from .interpreter_prompt import InterpreterPrompt
+
+TRANSPORT_KINDS = ("synthetic", "live")
+
+
+@dataclass(frozen=True)
+class SamplingSettings:
+    model: str
+    temperature: float | None = None  # None: not sent, provider default (several current models reject it)
+    max_output_tokens: int = 32_000  # includes thinking tokens on current models
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.model, str) or not self.model.strip():
+            raise ValueError("model must be non-blank text")
+        t = self.temperature
+        if t is not None and (not isinstance(t, (int, float)) or isinstance(t, bool)
+                              or not math.isfinite(t) or not 0.0 <= t <= 2.0):
+            raise ValueError("temperature must be None or a finite number from 0 through 2")
+        m = self.max_output_tokens
+        if not isinstance(m, int) or isinstance(m, bool) or not 1 <= m <= 1_000_000:
+            raise ValueError("max_output_tokens must be an integer from 1 through 1000000")
+
+
+@dataclass(frozen=True)
+class TransportRequest:
+    api: str
+    payload: Mapping[str, Any]
+    timeout_s: float
+
+
+@dataclass(frozen=True)
+class TransportResponse:
+    status: int
+    body: Mapping[str, Any]
+
+
+class TransportFailure(Exception):
+    """Raised by a transport (timeout, connection reset, ...) or for a non-2xx status."""
+
+    def __init__(self, *, retryable: bool, detail: str):
+        super().__init__(detail)
+        self.retryable = retryable
+        self.detail = detail
+
+
+class ProviderReplyMalformed(ValueError):
+    """The provider body does not have the documented shape; nothing is guessed from it."""
+
+
+class Transport(Protocol):
+    kind: str
+
+    def __call__(self, request: TransportRequest) -> TransportResponse: ...
+
+
+@dataclass(frozen=True)
+class Completion:
+    text: str
+    truncated: bool
+    stop_reason: str
+    input_tokens: int | None
+    output_tokens: int | None
+    model_version: str | None
+
+
+def _count(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+class _Adapter:
+    family = ""
+    name = ""
+    api = ""
+
+    def __init__(self, transport: Transport):
+        if not callable(transport) or getattr(transport, "kind", None) not in TRANSPORT_KINDS:
+            raise ValueError("transport must be callable and declare kind 'synthetic' or 'live'")
+        self.transport = transport
+
+    @property
+    def transport_kind(self) -> str:
+        return self.transport.kind
+
+    def build_request(self, prompt: InterpreterPrompt, settings: SamplingSettings,
+                      timeout_s: float) -> TransportRequest:
+        if not isinstance(prompt, InterpreterPrompt) or prompt.family != self.family:
+            raise ValueError(f"prompt was not built for family {self.family!r}")
+        if not isinstance(settings, SamplingSettings):
+            raise ValueError("settings must be SamplingSettings")
+        system, user = (m.content for m in prompt.messages)
+        payload = self._payload(system, user, settings)
+        if settings.temperature is not None:
+            payload["temperature"] = settings.temperature
+        return TransportRequest(self.api, payload, timeout_s)
+
+    def complete(self, prompt: InterpreterPrompt, settings: SamplingSettings, timeout_s: float) -> Completion:
+        response = self.transport(self.build_request(prompt, settings, timeout_s))
+        if not isinstance(response, TransportResponse) or not isinstance(response.body, Mapping):
+            raise ProviderReplyMalformed("transport returned no TransportResponse")
+        if not 200 <= response.status < 300:
+            raise TransportFailure(retryable=response.status == 429 or response.status >= 500,
+                                   detail=f"status {response.status}")
+        return self._parse(response.body)
+
+    def _payload(self, system: str, user: str, settings: SamplingSettings) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def _parse(self, body: Mapping[str, Any]) -> Completion:
+        raise NotImplementedError
+
+
+class AnthropicMessagesAdapter(_Adapter):
+    """Anthropic Messages API shape (family "anthropic")."""
+    family = "anthropic"
+    name = "anthropic-messages"
+    api = "anthropic.messages"
+    # Provider-labelled reasoning, not part of the reply; its tokens are in usage.output_tokens.
+    THINKING_BLOCKS = ("thinking", "redacted_thinking")
+
+    def _payload(self, system, user, settings):
+        return {"model": settings.model, "max_tokens": settings.max_output_tokens,
+                "system": system,
+                "messages": [{"role": "user", "content": user}]}
+
+    def _parse(self, body):
+        content = body.get("content")
+        if not isinstance(content, list) or not all(isinstance(b, Mapping) and (
+                b.get("type") in self.THINKING_BLOCKS
+                or (b.get("type") == "text" and isinstance(b.get("text"), str))) for b in content):
+            raise ProviderReplyMalformed("content must be a list of text and thinking blocks")
+        stop = body.get("stop_reason")
+        if not isinstance(stop, str):
+            raise ProviderReplyMalformed("stop_reason missing")
+        usage = body.get("usage") if isinstance(body.get("usage"), Mapping) else {}
+        model = body.get("model") if isinstance(body.get("model"), str) else None
+        return Completion("".join(b["text"] for b in content if b["type"] == "text"), stop == "max_tokens", stop,
+                          _count(usage.get("input_tokens")), _count(usage.get("output_tokens")), model)
+
+
+class OpenAIChatAdapter(_Adapter):
+    """OpenAI Chat Completions API shape (family "openai")."""
+    family = "openai"
+    name = "openai-chat-completions"
+    api = "openai.chat_completions"
+
+    def _payload(self, system, user, settings):
+        return {"model": settings.model, "max_completion_tokens": settings.max_output_tokens,
+                "n": 1,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+
+    def _parse(self, body):
+        choices = body.get("choices")
+        if not isinstance(choices, list) or len(choices) != 1 or not isinstance(choices[0], Mapping):
+            raise ProviderReplyMalformed("choices must hold exactly one choice")
+        message = choices[0].get("message")
+        if not isinstance(message, Mapping) or not isinstance(message.get("content"), str):
+            raise ProviderReplyMalformed("choice has no text content")
+        stop = choices[0].get("finish_reason")
+        if not isinstance(stop, str):
+            raise ProviderReplyMalformed("finish_reason missing")
+        usage = body.get("usage") if isinstance(body.get("usage"), Mapping) else {}
+        model = body.get("model") if isinstance(body.get("model"), str) else None
+        return Completion(message["content"], stop == "length", stop,
+                          _count(usage.get("prompt_tokens")), _count(usage.get("completion_tokens")), model)
+
+
+ADAPTERS = {cls.family: cls for cls in (AnthropicMessagesAdapter, OpenAIChatAdapter)}
